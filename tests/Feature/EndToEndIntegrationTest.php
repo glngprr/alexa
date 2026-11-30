@@ -187,19 +187,45 @@ class EndToEndIntegrationTest extends TestCase
         $adminOrderShowResponse->assertSee('midtrans-trx-unique-9988');
 
         // -----------------------------------------------------------------
-        // 6. Admin Dispatches Shipment
+        // 6. Admin Dispatches Shipment via Biteship Sandbox
         // -----------------------------------------------------------------
-        $dispatchResponse = $this->actingAs($admin)->post(route('admin.orders.shipment.store', $order->order_number), [
-            'waybill_id' => 'AWB-JNE-LIVE-778899',
-            'courier_code' => 'jne',
-            'courier_name' => 'JNE Reguler',
-            'courier_service' => 'reg',
+        \Illuminate\Support\Facades\Config::set('services.biteship.api_key', 'biteship_test.e2e_key');
+        \Illuminate\Support\Facades\Config::set('services.biteship.base_url', 'https://api.biteship.com');
+        \Illuminate\Support\Facades\Config::set('services.biteship.origin', [
+            'contact_name' => 'Alexa Warehouse',
+            'contact_phone' => '081234567890',
+            'address' => 'Jl. Sudirman Kav. 52-53',
+            'postal_code' => '12190',
         ]);
-        $dispatchResponse->assertRedirect(route('orders.show', $order->order_number));
+
+        Http::fake([
+            'https://api.biteship.com/v1/orders' => Http::response([
+                'success' => true,
+                'id' => 'bsh-e2e-001',
+                'status' => 'picked',
+                'courier' => [
+                    'company' => 'jne',
+                    'type' => 'reg',
+                    'name' => 'JNE Reguler',
+                    'tracking_id' => 'bsh-e2e-track-001',
+                    'waybill_id' => 'AWB-JNE-LIVE-778899',
+                    'link' => 'https://biteship.com/track/bsh-e2e-track-001',
+                    'history' => [],
+                ],
+            ], 201),
+        ]);
+
+        $dispatchResponse = $this->actingAs($admin)->post(route('admin.orders.shipment.store', $order->order_number), [
+            'courier_option' => 'jne|reg',
+        ]);
+        $dispatchResponse->assertRedirect(route('admin.orders.show', $order->order_number));
 
         $order->refresh();
         $shipment = $order->shipment;
         $this->assertNotNull($shipment);
+        $this->assertEquals('biteship', $shipment->provider);
+        $this->assertEquals('bsh-e2e-001', $shipment->biteship_order_id);
+        $this->assertEquals('bsh-e2e-track-001', $shipment->biteship_tracking_id);
         $this->assertEquals('shipped', $shipment->status);
         $this->assertEquals('AWB-JNE-LIVE-778899', $shipment->waybill_id);
         $this->assertEquals('shipped', $order->order_status);

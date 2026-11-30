@@ -317,6 +317,7 @@ class CatalogSeeder extends Seeder
                         'material' => $prodData['material'],
                         'lid_type' => $prodData['lid_type'],
                         'weight' => $prodData['weight'],
+                        'weight_grams' => (int) preg_replace('/\D/', '', (string) $prodData['weight']),
                         'status' => $prodData['status'],
                     ]
                 );

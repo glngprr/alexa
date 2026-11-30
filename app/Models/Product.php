@@ -27,8 +27,21 @@ class Product extends Model
         'material',
         'lid_type',
         'weight',
+        'weight_grams',
         'status',
     ];
+
+    /**
+     * The attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'weight_grams' => 'integer',
+        ];
+    }
 
     /**
      * Get the collection that owns the product.

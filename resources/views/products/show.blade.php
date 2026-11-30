@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', $product->name . ' — Alexa')
+@section('title', $product->name . ' - Alexa')
 @section('meta_description', Str::limit($product->description, 160))
 
 @push('styles')
@@ -156,7 +156,7 @@
         display: inline-flex;
         align-items: center;
         border: 1px solid var(--color-border);
-        background: #FFFFFF;
+        background: transparent;
         height: 3.25rem;
     }
 

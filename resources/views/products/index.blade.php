@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', ($selectedCollection ? $selectedCollection->name . ' — ' : '') . 'Products — Alexa')
+@section('title', ($selectedCollection ? $selectedCollection->name . ' - ' : '') . 'Products - Alexa')
 @section('meta_description', $selectedCollection ? $selectedCollection->description : 'Discover the Alexa hydration collection. Premium insulated bottles crafted with refined proportions for daily life.')
 
 @push('styles')
@@ -25,8 +25,8 @@
         font-weight: 500;
         color: var(--color-text-muted);
         border: 1px solid var(--color-border);
-        background: #FFFFFF;
-        transition: all 0.2s ease;
+        background: transparent;
+        transition: all 0.4s cubic-bezier(.6,0,.2,1);
     }
 
     .filter-tab:hover {

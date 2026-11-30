@@ -70,6 +70,7 @@ class ProductController extends Controller
             'material' => ['required', 'string', 'max:255'],
             'lid_type' => ['required', 'string', 'max:255'],
             'weight' => ['required', 'string', 'max:100'],
+            'weight_grams' => ['required', 'integer', 'min:1'],
             'status' => ['required', 'in:active,inactive'],
 
             // Initial variant attributes
@@ -115,6 +116,7 @@ class ProductController extends Controller
                 'material' => $validated['material'],
                 'lid_type' => $validated['lid_type'],
                 'weight' => $validated['weight'],
+                'weight_grams' => (int) $validated['weight_grams'],
                 'status' => $validated['status'],
             ]);
 
@@ -159,6 +161,7 @@ class ProductController extends Controller
             'material' => ['required', 'string', 'max:255'],
             'lid_type' => ['required', 'string', 'max:255'],
             'weight' => ['required', 'string', 'max:100'],
+            'weight_grams' => ['required', 'integer', 'min:1'],
             'status' => ['required', 'in:active,inactive'],
         ]);
 
@@ -175,6 +178,7 @@ class ProductController extends Controller
             'material' => $validated['material'],
             'lid_type' => $validated['lid_type'],
             'weight' => $validated['weight'],
+            'weight_grams' => (int) $validated['weight_grams'],
             'status' => $validated['status'],
         ]);
 

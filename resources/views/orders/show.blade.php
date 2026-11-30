@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Order ' . $order->order_number . ' — Alexa')
+@section('title', 'Order ' . $order->order_number . ' - Alexa')
 @section('meta_description', 'Order confirmation details for ' . $order->order_number)
 
 @push('styles')
@@ -330,14 +330,11 @@
 
                         @if($order->canBeShipped())
                             <p style="font-size: 0.8125rem; color: var(--color-text-muted); margin-bottom: 1rem; line-height: 1.6;">
-                                Payment is confirmed. You can now dispatch a shipment for this order.
+                                Payment is confirmed. Select a courier and dispatch this shipment from the Admin Order Panel.
                             </p>
-                            <form action="{{ route('admin.orders.shipment.store', $order->order_number) }}" method="POST">
-                                @csrf
-                                <button type="submit" class="btn-editorial btn-editorial-primary" style="padding: 0.625rem 1.5rem; font-size: 0.75rem;" id="btn-admin-create-shipment">
-                                    Dispatch Shipment &rarr;
-                                </button>
-                            </form>
+                            <a href="{{ route('admin.orders.show', $order->order_number) }}" class="btn-editorial btn-editorial-primary" style="padding: 0.625rem 1.5rem; font-size: 0.75rem; display: inline-block;" id="btn-admin-create-shipment">
+                                Manage Shipment in Admin Panel &rarr;
+                            </a>
                         @elseif($order->paymentStatus() !== 'paid')
                             <p style="font-size: 0.8125rem; color: #991B1B; line-height: 1.5; margin: 0;">
                                 &bull; Shipment creation is locked until payment status is confirmed as <strong>Paid</strong>.

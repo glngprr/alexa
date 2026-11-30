@@ -50,4 +50,51 @@ return [
             : 'https://api.sandbox.midtrans.com/v2',
     ],
 
+    'biteship' => [
+        'api_key' => env('BITESHIP_API_KEY'),
+        'base_url' => env('BITESHIP_BASE_URL', 'https://api.biteship.com'),
+        'webhook_signature_key' => env('BITESHIP_WEBHOOK_SIGNATURE_KEY'),
+        'webhook_signature_secret' => env('BITESHIP_WEBHOOK_SIGNATURE_SECRET'),
+        'origin' => [
+            'contact_name' => env('BITESHIP_ORIGIN_CONTACT_NAME'),
+            'contact_phone' => env('BITESHIP_ORIGIN_CONTACT_PHONE'),
+            'address' => env('BITESHIP_ORIGIN_ADDRESS'),
+            'postal_code' => env('BITESHIP_ORIGIN_POSTAL_CODE'),
+        ],
+        /*
+        | Supported courier & service pairs for admin shipment creation.
+        | Administrators can extend or restrict pairs here as needed.
+        */
+        'couriers' => [
+            'jne' => [
+                'name' => 'JNE',
+                'services' => [
+                    'reg' => 'Reguler',
+                    'yes' => 'YES (Yakin Esok Sampai)',
+                    'oke' => 'OKE (Ongkos Kirim Ekonomis)',
+                ],
+            ],
+            'jnt' => [
+                'name' => 'J&T Express',
+                'services' => [
+                    'ez' => 'EZ (Reguler)',
+                ],
+            ],
+            'sicepat' => [
+                'name' => 'SiCepat',
+                'services' => [
+                    'reg' => 'Reguler',
+                    'best' => 'BEST (Besok Sampai Tujuan)',
+                ],
+            ],
+            'anteraja' => [
+                'name' => 'AnterAja',
+                'services' => [
+                    'reg' => 'Reguler',
+                    'same_day' => 'Same Day',
+                ],
+            ],
+        ],
+    ],
+
 ];

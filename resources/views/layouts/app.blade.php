@@ -1,22 +1,31 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <!-- Favicons -->
+    <link rel="icon" href="/favicon.ico?v=2" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png?v=2">
+    <link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png?v=2">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
     <title>@yield('title', 'Alexa — Refined Hydration')</title>
     <meta name="description" content="@yield('meta_description', 'Alexa creates premium, minimal insulated drinkware designed for considered daily routines.')">
 
-    <!-- Fonts -->
+    <script>document.documentElement.classList.add('js-ready');</script>
+
+    <!-- Fonts: Playfair Display & Inter only -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
 
     <!-- Styles -->
     <style>
         :root {
+            /* Existing site tokens (preserved for other pages) */
             --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
             --font-serif: 'Playfair Display', Georgia, Cambria, 'Times New Roman', Times, serif;
-            --color-bg: #FFFFFF;
+            --color-bg: var(--bone);
             --color-surface: #F8F8F6;
             --color-surface-subtle: #F2F2EF;
             --color-text-main: #141414;
@@ -25,6 +34,15 @@
             --color-border: #E8E8E4;
             --color-border-dark: #141414;
             --color-accent: #8E8D88;
+
+            /* Editorial landing & shared chrome tokens */
+            --bone: #efede8;
+            --stone: #dcd9d3;
+            --ink: #101010;
+            --mid: #66635d;
+            --mid-light: #8a8781;
+            --line: rgba(16, 16, 16, 0.14);
+            --nav: 96px;
         }
 
         *, *::before, *::after {
@@ -33,13 +51,24 @@
             padding: 0;
         }
 
+        html {
+            overflow-x: clip;
+            scroll-behavior: auto;
+            scroll-padding-top: calc(var(--nav) + 12px);
+        }
+
         body {
             font-family: var(--font-sans);
             background-color: var(--color-bg);
-            color: var(--color-text-main);
+            color: var(--ink);
             line-height: 1.6;
+            overflow-x: clip;
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
+        }
+
+        body.is-landing {
+            background-color: var(--bone);
         }
 
         .serif {
@@ -62,6 +91,21 @@
             cursor: pointer;
             border: none;
             background: none;
+        }
+
+        .wrap {
+            max-width: 1440px;
+            margin: 0 auto;
+            padding: 0 clamp(18px, 3.4vw, 44px);
+        }
+
+        .lbl {
+            font-family: var(--font-sans);
+            font-weight: 500;
+            font-size: 10px;
+            line-height: 1;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
         }
 
         .container-custom {
@@ -87,97 +131,205 @@
             }
         }
 
-        /* Navigation */
-        .site-nav {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            border-bottom: 1px solid var(--color-border);
-            z-index: 50;
-            transition: all 0.3s ease;
+        section[id] {
+            scroll-margin-top: calc(var(--nav) + 12px);
         }
 
-        .nav-inner {
+        /* ── Announcement Bar (above nav, not sticky) ─────────────────── */
+        .ann {
+            background: var(--ink);
+            color: var(--bone);
+            overflow: hidden;
+        }
+
+        .ann-row {
+            display: flex;
+            width: max-content;
+        }
+
+        .ann-tk {
             display: flex;
             align-items: center;
-            justify-content: space-between;
-            height: 5rem;
+            flex: 0 0 auto;
+            gap: 52px;
+            padding-right: 52px;
+            animation: tick 34s linear infinite;
+            font-family: var(--font-sans);
+            font-weight: 500;
+            font-size: 10px;
+            line-height: 1;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            padding-top: 9px;
+            padding-bottom: 9px;
+            white-space: nowrap;
+        }
+
+        @keyframes tick {
+            from { transform: translateX(0); }
+            to { transform: translateX(-100%); }
+        }
+
+        .ann:hover .ann-tk,
+        .ann:focus-within .ann-tk {
+            animation-play-state: paused;
+        }
+
+        .ann-tk i {
+            font-style: normal;
+            opacity: 0.5;
+        }
+
+        .ann-tk a {
+            text-decoration: none;
+        }
+
+        .ann-tk a:hover {
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+        .ann-tk a:focus-visible {
+            outline: 2px solid var(--bone);
+            outline-offset: 3px;
+        }
+
+        /* ── Sticky Navbar ───────────────────────────────────────────── */
+        .site-nav {
+            position: sticky;
+            top: 0;
+            z-index: 60;
+            background: rgba(239, 237, 232, 0.9);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--line);
+        }
+
+        .nav-bar {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 20px;
+            height: var(--nav);
+        }
+
+        .nav-brand-wrap {
+            justify-self: start;
         }
 
         .nav-brand {
             font-family: var(--font-serif);
-            font-size: 1.625rem;
+            font-size: 1.875rem;
             letter-spacing: -0.02em;
-            color: var(--color-text-main);
+            color: var(--ink);
             font-weight: 500;
+            line-height: 1;
+            display: inline-block;
         }
 
-        .nav-links {
-            display: none;
+        .nav-center {
+            justify-self: center;
+        }
+
+        .nav-shop-link,
+        .nav-util-link {
+            font-family: var(--font-sans);
+            font-weight: 500;
+            font-size: 11px;
+            line-height: 1;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: var(--ink);
+            position: relative;
+            padding: 6px 0;
+            display: inline-flex;
             align-items: center;
-            gap: 2.5rem;
+            gap: 6px;
+            white-space: nowrap;
         }
 
-        @media (min-width: 768px) {
-            .nav-links {
-                display: flex;
+        .nav-shop-link::after,
+        .nav-util-link::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 1px;
+            background: var(--ink);
+            transform: scaleX(0);
+            transform-origin: right;
+            transition: transform 0.4s cubic-bezier(0.6, 0, 0.2, 1);
+        }
+
+        .nav-shop-link:hover::after,
+        .nav-shop-link.is-active::after,
+        .nav-util-link:hover::after {
+            transform: scaleX(1);
+            transform-origin: left;
+        }
+
+        .nav-util {
+            justify-self: end;
+            display: flex;
+            gap: 22px;
+            justify-content: flex-end;
+            align-items: center;
+        }
+
+        .nav-account-icon {
+            display: none;
+            width: 18px;
+            height: 18px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 1.6;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        @media (max-width: 480px) {
+            .nav-account-text {
+                display: none;
+            }
+            .nav-account-icon {
+                display: inline-block;
+            }
+            .nav-util {
+                gap: 16px;
             }
         }
 
-        .nav-link {
-            font-size: 0.8125rem;
-            text-transform: uppercase;
-            letter-spacing: 0.12em;
-            color: var(--color-text-muted);
-            transition: color 0.2s ease;
-            position: relative;
-            padding: 0.5rem 0;
+        .site-nav a:focus-visible,
+        .site-nav button:focus-visible {
+            outline: 2px solid var(--ink);
+            outline-offset: 4px;
         }
 
-        .nav-link:hover, .nav-link.active {
-            color: var(--color-text-main);
+        .cart-count-num {
+            display: inline-block;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.3, 1);
         }
 
-        .nav-link.active::after {
-            content: '';
+        .cart-count-num.is-pulsing {
+            transform: scale(1.25);
+        }
+
+        /* Nav Scroll Progress Bar */
+        #prog {
             position: absolute;
-            bottom: 0;
             left: 0;
+            bottom: -1px;
+            height: 2px;
             width: 100%;
-            height: 1.5px;
-            background: var(--color-text-main);
-        }
-
-        .nav-actions {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-        }
-
-        .nav-icon-btn,
-        .nav-cart-btn {
-            position: relative;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 2.5rem;
-            height: 2.5rem;
-            border-radius: 50%;
-            color: var(--color-text-main);
-            background: transparent;
-            border: none;
-            cursor: pointer;
-            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        .nav-icon-btn:hover,
-        .nav-cart-btn:hover {
-            background-color: var(--color-surface);
-            color: #000000;
+            background: var(--ink);
+            transform: scaleX(0);
+            transform-origin: left;
+            will-change: transform;
+            z-index: 2;
+            pointer-events: none;
         }
 
         /* Profile Dropdown */
@@ -189,18 +341,18 @@
 
         .profile-dropdown-menu {
             position: absolute;
-            top: calc(100% + 0.5rem);
+            top: calc(100% + 0.75rem);
             right: 0;
-            min-width: 210px;
+            min-width: 220px;
             background: #FFFFFF;
             border: 1px solid var(--color-border);
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.07);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
             padding: 0.75rem 0;
             opacity: 0;
             visibility: hidden;
             transform: translateY(-6px);
             transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-            z-index: 60;
+            z-index: 70;
         }
 
         .profile-dropdown-menu.open {
@@ -254,89 +406,56 @@
             color: #842029;
         }
 
-        .cart-badge {
-            position: absolute;
-            top: 0.15rem;
-            right: 0.15rem;
-            min-width: 1.125rem;
-            height: 1.125rem;
-            padding: 0 0.25rem;
-            font-size: 0.625rem;
-            font-weight: 600;
-            line-height: 1.125rem;
-            text-align: center;
-            color: #FFFFFF;
-            background-color: var(--color-text-main);
-            border-radius: 9999px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: transform 0.2s ease;
-        }
-
-        .nav-cart-btn:hover .cart-badge {
-            transform: scale(1.1);
-        }
-
-        .nav-mobile-toggle {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            width: 2.5rem;
-            height: 2.5rem;
-            border-radius: 50%;
-            color: var(--color-text-main);
-            transition: background-color 0.2s ease;
-        }
-
-        .nav-mobile-toggle:hover {
-            background-color: var(--color-surface);
-        }
-
-        @media (min-width: 768px) {
-            .nav-mobile-toggle {
-                display: none;
-            }
-        }
-
-        /* Mobile Drawer */
-        .mobile-drawer {
-            position: fixed;
-            top: 5rem;
-            left: 0;
-            width: 100%;
-            background: var(--color-bg);
-            border-bottom: 1px solid var(--color-border);
-            padding: 1.5rem 2rem 2.5rem;
-            transform: translateY(-120%);
-            opacity: 0;
-            visibility: hidden;
-            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-            z-index: 49;
-        }
-
-        .mobile-drawer.open {
-            transform: translateY(0);
-            opacity: 1;
-            visibility: visible;
-        }
-
-        .mobile-nav-links {
-            display: flex;
-            flex-direction: column;
-            gap: 1.25rem;
-        }
-
-        .mobile-nav-link {
-            font-size: 0.9375rem;
+        /* ── Shared landing-style buttons (ink slide hover) ─────────── */
+        .btn {
+            display: inline-block;
+            background: var(--ink);
+            color: var(--bone);
+            padding: 16px 34px;
+            font: 500 11px/1 'Inter', sans-serif;
+            letter-spacing: .2em;
             text-transform: uppercase;
-            letter-spacing: 0.1em;
-            color: var(--color-text-main);
-            padding-bottom: 0.5rem;
-            border-bottom: 1px solid var(--color-surface-subtle);
+            border: none;
+            position: relative;
+            overflow: hidden;
+            isolation: isolate;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .btn span { position: relative; z-index: 2; display: block; transition: transform .45s cubic-bezier(.6,0,.2,1); }
+        .btn::before { content: ''; position: absolute; inset: 0; background: #2e2e2e; z-index: 1; transform: translateY(101%); transition: transform .45s cubic-bezier(.6,0,.2,1); }
+        .btn:hover::before { transform: translateY(0); }
+        .btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+
+        .btn-line {
+            font: 500 11px/1 'Inter', sans-serif;
+            letter-spacing: .2em;
+            text-transform: uppercase;
+            padding-bottom: 5px;
+            border-bottom: 1px solid var(--ink);
+            position: relative;
+            display: inline-block;
+            text-decoration: none;
+            color: var(--ink);
+        }
+        .btn-line::after { content: ''; position: absolute; left: 0; bottom: -1px; width: 100%; height: 1px; background: var(--ink); transform: scaleX(0); transform-origin: right; transition: transform .45s cubic-bezier(.6,0,.2,1); }
+        .btn-line:hover::after { transform: scaleX(1); transform-origin: left; }
+        .btn-line:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+
+        /* ── Card image zoom ─────────────────────────────────────────── */
+        .card-img-wrap { overflow: hidden; }
+        .card-img-wrap img { transition: transform 1s cubic-bezier(.2,.8,.3,1); }
+        .card-img-wrap:hover img { transform: scale(1.05); }
+
+        /* ── Global focus-visible ─────────────────────────────────────── */
+        :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+        /* ── Reduced motion ───────────────────────────────────────────── */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { transition: none !important; animation: none !important; }
         }
 
-        /* Buttons & Utilities */
+        /* ── Shared Buttons & Utilities (used on other pages) ─────────── */
         .btn-editorial {
             display: inline-flex;
             align-items: center;
@@ -358,8 +477,8 @@
         }
 
         .btn-editorial-primary:hover {
-            background-color: #333333;
-            border-color: #333333;
+            background-color: #2e2e2e;
+            border-color: #2e2e2e;
         }
 
         .btn-editorial-outline {
@@ -411,78 +530,123 @@
             color: #1A365D;
         }
 
-        /* Footer */
+        /* ── Footer (light --bone) ───────────────────────────────────── */
         .site-footer {
-            background-color: #111111;
-            color: #FFFFFF;
-            padding-top: 5rem;
-            padding-bottom: 3rem;
-            margin-top: 6rem;
-            border-top: 1px solid #222222;
+            background-color: var(--bone);
+            color: var(--ink);
+            border-top: 1px solid var(--line);
+            padding: clamp(40px, 6vh, 72px) 0 32px;
         }
 
-        .footer-grid {
+        .footer-cols {
             display: grid;
-            grid-template-columns: 1fr;
-            gap: 3.5rem;
-            margin-bottom: 4rem;
+            grid-template-columns: 1.6fr 1fr 1fr;
+            gap: clamp(20px, 3vw, 44px);
+            margin-bottom: 44px;
         }
 
-        @media (min-width: 768px) {
-            .footer-grid {
-                grid-template-columns: 1.5fr 1fr 1fr;
-            }
+        .footer-cols.has-help {
+            grid-template-columns: 1.6fr 1fr 1fr 1fr;
+        }
+
+        .footer-brand {
+            font-family: var(--font-serif);
+            font-size: 1.875rem;
+            font-weight: 500;
+            letter-spacing: -0.02em;
+            line-height: 1;
+            display: inline-block;
+            margin-bottom: 14px;
+            color: var(--ink);
+        }
+
+        .footer-desc {
+            font-size: 13px;
+            line-height: 1.9;
+            color: var(--mid);
+            max-width: 34ch;
+        }
+
+        .footer-email {
+            display: inline-block;
+            margin-top: 12px;
+            font-size: 13px;
+            color: #4a4741;
         }
 
         .footer-heading {
-            font-size: 0.75rem;
+            font-family: var(--font-sans);
+            font-weight: 700;
+            font-size: 11px;
+            letter-spacing: 0.2em;
             text-transform: uppercase;
-            letter-spacing: 0.16em;
-            color: #A0A09C;
-            margin-bottom: 1.5rem;
-            font-weight: 500;
+            color: var(--ink);
+            margin-bottom: 16px;
         }
 
         .footer-links {
             list-style: none;
-            display: flex;
-            flex-direction: column;
-            gap: 0.875rem;
+        }
+
+        .footer-links li {
+            margin-bottom: 2px;
         }
 
         .footer-link {
-            font-size: 0.875rem;
-            color: #CCCCCC;
-            transition: color 0.2s ease;
+            display: inline-block;
+            padding: 5px 0;
+            font-size: 13.5px;
+            color: #4a4741;
+            position: relative;
+            transition: color 0.3s ease;
+        }
+
+        .footer-link::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 3px;
+            height: 1px;
+            background: var(--ink);
+            transform: scaleX(0);
+            transform-origin: right;
+            transition: transform 0.4s cubic-bezier(0.6, 0, 0.2, 1);
         }
 
         .footer-link:hover {
-            color: #FFFFFF;
+            color: var(--ink);
+        }
+
+        .footer-link:hover::after {
+            transform: scaleX(1);
+            transform-origin: left;
+        }
+
+        .site-footer a:focus-visible {
+            outline: 2px solid var(--ink);
+            outline-offset: 3px;
         }
 
         .footer-bottom {
-            padding-top: 2rem;
-            border-top: 1px solid #222222;
+            border-top: 1px solid var(--line);
+            padding-top: 22px;
             display: flex;
-            flex-direction: column;
-            gap: 1rem;
-            font-size: 0.75rem;
-            color: #777774;
+            justify-content: space-between;
+            gap: 18px;
+            flex-wrap: wrap;
+            font-size: 11.5px;
+            color: var(--mid);
         }
 
-        @media (min-width: 768px) {
-            .footer-bottom {
-                flex-direction: row;
-                justify-content: space-between;
-                align-items: center;
+        @media (max-width: 820px) {
+            .footer-cols,
+            .footer-cols.has-help {
+                grid-template-columns: 1fr 1fr;
             }
-        }        /* Scroll Anchor Margin for Sticky Header */
-        html {
-            scroll-padding-top: 5.5rem;
-        }
-
-        section[id] {
-            scroll-margin-top: 5.5rem;
+            .footer-brand-col {
+                grid-column: 1 / -1;
+            }
         }
 
         /* SVG Icons */
@@ -497,42 +661,116 @@
             stroke-linejoin: round;
             vertical-align: middle;
         }
+
+        @media (prefers-reduced-motion: reduce) {
+            .ann-tk {
+                animation: none !important;
+            }
+            .ann-tk[aria-hidden="true"] {
+                display: none;
+            }
+            .ann-row {
+                width: 100%;
+                justify-content: center;
+            }
+            .ann-tk {
+                padding-right: 0;
+            }
+            .nav-shop-link::after,
+            .nav-util-link::after,
+            .footer-link::after,
+            .cart-count-num {
+                transition: none !important;
+            }
+        }
     </style>
     @stack('styles')
 </head>
-<body>
-    <!-- Header / Navigation -->
-    <header class="site-nav">
-        <div class="container-custom nav-inner">
-            <!-- Brand Logo -->
-            <a href="{{ route('home') }}" class="nav-brand" id="nav-brand-logo">
-                Alexa
-            </a>
+<body class="@yield('body_class', '')">
+    @php
+        $storeConfig = config('store');
+        $landingCopy = config('landing');
 
-            <!-- Desktop Links -->
-            <nav class="nav-links">
-                <a href="{{ route('products.index') }}" class="nav-link {{ request()->routeIs('products.*') ? 'active' : '' }}" id="nav-all-products">
-                    All Products
-                </a>
-                <a href="{{ route('home') }}#story" class="nav-link" id="nav-story">
-                    Story
-                </a>
-            </nav>
+        $announcementItems = [];
+        if (!empty($storeConfig['shippingMinSpend'])) {
+            $announcementItems[] = ['text' => 'Free shipping over ' . $storeConfig['shippingMinSpend'], 'href' => null];
+        }
+        if (!empty($storeConfig['warrantyDays'])) {
+            $announcementItems[] = ['text' => $storeConfig['warrantyDays'] . '-day warranty', 'href' => null];
+        }
+        $announcementItems[] = [
+            'text' => $landingCopy['announcement']['newCollection'] ?? 'New: Alexa Hydration Collection',
+            'href' => route('home') . '#palette',
+        ];
+        if (!empty($storeConfig['paymentMethods'])) {
+            $announcementItems[] = ['text' => 'Secure payment · ' . $storeConfig['paymentMethods'], 'href' => null];
+        }
 
-            <!-- Right Actions: Profile, Cart & Mobile Menu -->
-            <div class="nav-actions">
-                @php
-                    $cartItemCount = 0;
-                    if (auth()->check() && auth()->user()->cart) {
-                        $cartItemCount = auth()->user()->cart->itemsCount();
-                    }
-                @endphp
+        // Repeat messages inside each track so one track is wider than wide viewports
+        $trackRepeat = max(4, (int) ceil(8 / max(1, count($announcementItems))));
 
-                <!-- Profile / User Account Dropdown -->
+        $cartItemCount = 0;
+        if (auth()->check() && auth()->user()->cart) {
+            $cartItemCount = auth()->user()->cart->itemsCount();
+        }
+    @endphp
+
+    <!-- Announcement Bar (above nav, not sticky) -->
+    <div class="ann" role="region" aria-label="Store announcements">
+        <div class="ann-row">
+            <div class="ann-tk">
+                @for ($r = 0; $r < $trackRepeat; $r++)
+                    @foreach ($announcementItems as $item)
+                        @if ($item['href'])
+                            <a href="{{ $item['href'] }}">{{ $item['text'] }}</a>
+                        @else
+                            <span>{{ $item['text'] }}</span>
+                        @endif
+                        <i aria-hidden="true">/</i>
+                    @endforeach
+                @endfor
+            </div>
+            <div class="ann-tk" aria-hidden="true">
+                @for ($r = 0; $r < $trackRepeat; $r++)
+                    @foreach ($announcementItems as $item)
+                        @if ($item['href'])
+                            <a href="{{ $item['href'] }}" tabindex="-1">{{ $item['text'] }}</a>
+                        @else
+                            <span>{{ $item['text'] }}</span>
+                        @endif
+                        <i>/</i>
+                    @endforeach
+                @endfor
+            </div>
+        </div>
+    </div>
+
+    <!-- Sticky Navbar -->
+    <nav class="site-nav" aria-label="Primary navigation">
+        <div class="wrap nav-bar">
+            <!-- Left: Brand Logo -->
+            <div class="nav-brand-wrap">
+                <a href="{{ route('home') }}" class="nav-brand" id="nav-brand-logo">Alexa</a>
+            </div>
+
+            <!-- Center: Single SHOP link -->
+            <div class="nav-center">
+                <a href="{{ route('products.index') }}"
+                   class="nav-shop-link {{ request()->routeIs('products.*') ? 'is-active' : '' }}"
+                   id="nav-all-products">SHOP</a>
+            </div>
+
+            <!-- Right: ACCOUNT & CART (n) -->
+            <div class="nav-util">
                 @auth
                     <div class="nav-profile-dropdown-wrap" id="profile-dropdown-wrap">
-                        <button type="button" class="nav-icon-btn" id="nav-profile-btn" aria-label="User Account" aria-expanded="false">
-                            <svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <button type="button"
+                                class="nav-util-link"
+                                id="nav-profile-btn"
+                                aria-label="Account"
+                                aria-expanded="false">
+                            <span class="nav-account-text">ACCOUNT</span>
+                            <svg class="nav-account-icon" viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                                 <circle cx="12" cy="7" r="4"></circle>
                             </svg>
@@ -580,61 +818,25 @@
                         </div>
                     </div>
                 @else
-                    <a href="{{ route('login') }}" class="nav-icon-btn" id="nav-login-btn" aria-label="Sign In">
-                        <svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <a href="{{ route('login') }}" class="nav-util-link" id="nav-login-btn" aria-label="Account">
+                        <span class="nav-account-text">ACCOUNT</span>
+                        <svg class="nav-account-icon" viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                             <circle cx="12" cy="7" r="4"></circle>
                         </svg>
                     </a>
                 @endauth
 
-                <!-- Shopping Cart Button -->
-                <a href="{{ route('cart.index') }}" class="nav-cart-btn" id="nav-cart-btn" aria-label="Shopping Cart">
-                    <svg class="icon cart-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M6 2L3 6v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6l-3-4z"></path>
-                        <line x1="3" y1="6" x2="21" y2="6"></line>
-                        <path d="M16 10a4 4 0 0 1-8 0"></path>
-                    </svg>
-                    <span class="cart-badge" id="cart-badge-count">{{ $cartItemCount }}</span>
+                <a href="{{ route('cart.index') }}" class="nav-util-link" id="nav-cart-btn" aria-label="Cart">
+                    CART (<span class="cart-count-num" id="cart-badge-count">{{ $cartItemCount }}</span>)
                 </a>
-
-                <!-- Mobile Menu Toggle Button -->
-                <button class="nav-mobile-toggle" id="mobile-menu-btn" aria-label="Toggle Menu">
-                    <svg class="icon" viewBox="0 0 24 24" id="hamburger-icon">
-                        <line x1="4" y1="7" x2="20" y2="7"></line>
-                        <line x1="4" y1="12" x2="20" y2="12"></line>
-                        <line x1="4" y1="17" x2="20" y2="17"></line>
-                    </svg>
-                </button>
             </div>
         </div>
-
-        <!-- Mobile Drawer -->
-        <div class="mobile-drawer" id="mobile-drawer">
-            <div class="mobile-nav-links">
-                <a href="{{ route('products.index') }}" class="mobile-nav-link" id="mobile-nav-all">All Products</a>
-                <a href="{{ route('cart.index') }}" class="mobile-nav-link" id="mobile-nav-cart">Shopping Cart ({{ $cartItemCount }})</a>
-                <a href="{{ route('home') }}#story" class="mobile-nav-link" id="mobile-nav-story">Story</a>
-                @auth
-                    <a href="{{ route('orders.index') }}" class="mobile-nav-link" id="mobile-nav-orders">My Orders</a>
-                    @if(auth()->user()->isAdmin())
-                        <a href="{{ route('admin.dashboard') }}" class="mobile-nav-link" id="mobile-nav-admin">Admin Dashboard</a>
-                    @endif
-                    <form action="{{ route('logout') }}" method="POST" style="margin-top: 0.5rem;">
-                        @csrf
-                        <button type="submit" class="mobile-nav-link" style="width: 100%; text-align: left; background: none; border: none; cursor: pointer;">
-                            Sign Out ({{ auth()->user()->name }})
-                        </button>
-                    </form>
-                @else
-                    <a href="{{ route('login') }}" class="mobile-nav-link" id="mobile-nav-login">Sign In</a>
-                @endauth
-            </div>
-        </div>
-    </header>
+        <i id="prog" aria-hidden="true"></i>
+    </nav>
 
     <!-- Main Content Area -->
-    <main style="padding-top: 5rem;">
+    <main>
         @if(session('success') || session('error') || session('info'))
             <div class="container-custom" style="padding-top: 1.5rem;">
                 @if(session('success'))
@@ -664,72 +866,73 @@
     </main>
 
     <!-- Footer -->
+    @php
+        $helpLinks = is_array($storeConfig['helpLinks'] ?? null) ? $storeConfig['helpLinks'] : [];
+    @endphp
     <footer class="site-footer">
-        <div class="container-custom">
-            <div class="footer-grid">
-                <!-- Brand Overview -->
-                <div>
-                    <span class="serif" style="font-size: 1.75rem; font-weight: 500; display: block; margin-bottom: 1rem; letter-spacing: -0.01em;">
-                        Alexa
-                    </span>
-                    <p style="color: #999996; font-size: 0.875rem; line-height: 1.7; max-width: 340px;">
-                        Everyday essentials defined by simplicity, refined proportions, and understated character. Crafted for considered hydration routines.
+        <div class="wrap">
+            <div class="footer-cols {{ count($helpLinks) > 0 ? 'has-help' : '' }}">
+                <!-- Brand -->
+                <div class="footer-brand-col">
+                    <a href="{{ route('home') }}" class="footer-brand">Alexa</a>
+                    <p class="footer-desc">
+                        {{ $landingCopy['footer']['description'] }}
                     </p>
+                    @if(!empty($storeConfig['contactEmail']))
+                        <a href="mailto:{{ $storeConfig['contactEmail'] }}" class="footer-email footer-link">{{ $storeConfig['contactEmail'] }}</a>
+                    @endif
                 </div>
 
                 <!-- Collections -->
                 <div>
                     <h4 class="footer-heading">Collections</h4>
                     <ul class="footer-links">
-                        <li><a href="{{ route('products.index', ['collection' => 'alexa-core']) }}" class="footer-link">Alexa Core (500 ml)</a></li>
-                        <li><a href="{{ route('products.index', ['collection' => 'alexa-active']) }}" class="footer-link">Alexa Active (600 ml)</a></li>
-                        <li><a href="{{ route('products.index', ['collection' => 'alexa-trek']) }}" class="footer-link">Alexa Trek (750 ml)</a></li>
+                        <li><a href="{{ route('products.index', ['collection' => 'alexa-core']) }}" class="footer-link">Alexa Core</a></li>
+                        <li><a href="{{ route('products.index', ['collection' => 'alexa-active']) }}" class="footer-link">Alexa Active</a></li>
+                        <li><a href="{{ route('products.index', ['collection' => 'alexa-trek']) }}" class="footer-link">Alexa Trek</a></li>
                     </ul>
                 </div>
 
-                <!-- Navigation -->
+                <!-- Explore -->
                 <div>
                     <h4 class="footer-heading">Explore</h4>
                     <ul class="footer-links">
                         <li><a href="{{ route('products.index') }}" class="footer-link">All Products</a></li>
-                        <li><a href="{{ route('cart.index') }}" class="footer-link">Shopping Cart</a></li>
-                        <li><a href="{{ route('home') }}#story" class="footer-link">Design Philosophy</a></li>
-                        <li><a href="{{ route('home') }}#specifications" class="footer-link">Materials & Performance</a></li>
+                        <li><a href="{{ route('cart.index') }}" class="footer-link">Cart</a></li>
+                        <li><a href="{{ route('home') }}#story" class="footer-link">Story</a></li>
+                        <li><a href="{{ route('home') }}#material" class="footer-link">Materials</a></li>
                     </ul>
                 </div>
+
+                <!-- Help (only when helpLinks is non-empty) -->
+                @if(count($helpLinks) > 0)
+                    <div>
+                        <h4 class="footer-heading">Help</h4>
+                        <ul class="footer-links">
+                            @foreach($helpLinks as $helpLink)
+                                @if(!empty($helpLink['label']) && !empty($helpLink['href']) && $helpLink['href'] !== '#')
+                                    <li><a href="{{ $helpLink['href'] }}" class="footer-link">{{ $helpLink['label'] }}</a></li>
+                                @endif
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
             </div>
 
-            <!-- Footer Bottom -->
             <div class="footer-bottom">
-                <p>&copy; {{ date('Y') }} Alexa. All rights reserved.</p>
-                <p style="color: #666663;">Designed for considered daily routines.</p>
+                <span>&copy; {{ date('Y') }} Alexa. All rights reserved.</span>
+                <span>{{ $landingCopy['footer']['tagline'] }}</span>
             </div>
         </div>
     </footer>
 
-    <!-- Script for mobile menu toggle & profile dropdown -->
+    <!-- Shared Scripts: Profile Dropdown, Cart Count Pulse, Fallback Progress Bar -->
     <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const menuBtn = document.getElementById('mobile-menu-btn');
-            const drawer = document.getElementById('mobile-drawer');
+        (function () {
+            // Profile dropdown toggle
             const profileBtn = document.getElementById('nav-profile-btn');
             const profileDropdown = document.getElementById('profile-dropdown-menu');
 
-            // Mobile menu toggle
-            if (menuBtn && drawer) {
-                menuBtn.addEventListener('click', function () {
-                    drawer.classList.toggle('open');
-                    if (profileDropdown) profileDropdown.classList.remove('open');
-                });
-
-                document.addEventListener('click', function (event) {
-                    if (!menuBtn.contains(event.target) && !drawer.contains(event.target)) {
-                        drawer.classList.remove('open');
-                    }
-                });
-            }
-
-            // Profile dropdown toggle
             if (profileBtn && profileDropdown) {
                 profileBtn.addEventListener('click', function (e) {
                     e.stopPropagation();
@@ -752,7 +955,41 @@
                     }
                 });
             }
-        });
+
+            // Global cart count updater with pulse
+            window.alexaUpdateCartCount = function (newCount) {
+                const badge = document.getElementById('cart-badge-count');
+                if (!badge) return;
+                const prev = parseInt(badge.textContent, 10) || 0;
+                badge.textContent = String(newCount);
+                if (newCount > prev && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                    badge.classList.remove('is-pulsing');
+                    void badge.offsetWidth;
+                    badge.classList.add('is-pulsing');
+                    setTimeout(() => badge.classList.remove('is-pulsing'), 320);
+                }
+            };
+
+            // Fallback progress bar for non-landing pages (landing page runs a single unified rAF scroll pass)
+            if (!document.body.classList.contains('is-landing') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                const bar = document.getElementById('prog');
+                if (bar) {
+                    let q = false;
+                    const updateProg = () => {
+                        q = false;
+                        const h = document.documentElement.scrollHeight - innerHeight;
+                        bar.style.transform = `scaleX(${h > 0 ? Math.min(1, Math.max(0, scrollY / h)) : 0})`;
+                    };
+                    addEventListener('scroll', () => {
+                        if (!q) {
+                            q = true;
+                            requestAnimationFrame(updateProg);
+                        }
+                    }, { passive: true });
+                    updateProg();
+                }
+            }
+        })();
     </script>
     @stack('scripts')
 </body>

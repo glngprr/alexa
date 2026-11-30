@@ -1,58 +1,510 @@
-@extends('layouts.app')
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Favicons -->
+    <link rel="icon" href="/favicon.ico?v=2" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png?v=2">
+    <link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png?v=2">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+    <title>Sign In — Alexa</title>
 
-@section('title', 'Sign In — Alexa')
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:wght@400;500&display=swap" rel="stylesheet">
 
-@section('content')
-<div class="container-custom" style="padding-top: 5rem; padding-bottom: 7rem; max-width: 480px;">
-    <div style="background: #FFFFFF; border: 1px solid var(--color-border); padding: 3rem 2.5rem;">
-        <span class="eyebrow" style="text-align: center; display: block;">Account Access</span>
-        <h1 class="serif" style="font-size: 2rem; font-weight: 400; text-align: center; margin-bottom: 2rem; letter-spacing: -0.01em;">
-            Sign In to Alexa
-        </h1>
+    <style>
+        :root {
+            --bone: #efede8;
+            --ink: #101010;
+            --mid: #8a8781;
+            --line: rgba(16, 16, 16, 0.14);
+        }
 
-        @if($errors->any())
-            <div style="background: #FDF2F2; border: 1px solid #F8D7DA; color: #842029; padding: 0.875rem 1rem; font-size: 0.8125rem; margin-bottom: 1.5rem; border-radius: 2px;">
-                {{ $errors->first() }}
-            </div>
-        @endif
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
 
-        <form action="{{ route('login.post') }}" method="POST">
-            @csrf
-            <div style="margin-bottom: 1.25rem;">
-                <label for="email" style="display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--color-text-muted); margin-bottom: 0.5rem;">
-                    Email Address
-                </label>
-                <input type="email" name="email" id="email" value="{{ old('email', 'test@example.com') }}" required autofocus
-                       style="width: 100%; padding: 0.875rem 1rem; border: 1px solid var(--color-border); font-size: 0.875rem; font-family: var(--font-sans); outline: none;">
-            </div>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            background: var(--bone);
+            color: var(--ink);
+            height: 100vh;
+            overflow: hidden;
+        }
 
-            <div style="margin-bottom: 2rem;">
-                <label for="password" style="display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--color-text-muted); margin-bottom: 0.5rem;">
-                    Password
-                </label>
-                <input type="password" name="password" id="password" value="password" required
-                       style="width: 100%; padding: 0.875rem 1rem; border: 1px solid var(--color-border); font-size: 0.875rem; font-family: var(--font-sans); outline: none;">
-            </div>
+        /* ─── Layout ─────────────────────────────────────────────────── */
+        .login-wrapper {
+            display: flex;
+            width: 100%;
+            height: 100vh;
+        }
 
-            <button type="submit" class="btn-editorial btn-editorial-primary" style="width: 100%;" id="btn-submit-login">
-                Sign In
-            </button>
-        </form>
+        /* ─── Left Panel ─────────────────────────────────────────────── */
+        .left-panel {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            width: 45%;
+            height: 100%;
+            padding: 2.5rem 2.75rem;
+            background: #111111;
+            border-right: none;
+            position: relative;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
 
-        <div style="display: flex; align-items: center; gap: 1rem; margin-top: 2rem; margin-bottom: 1.5rem;">
-            <div style="flex: 1; height: 1px; background: var(--color-border);"></div>
-            <span style="font-size: 0.75rem; color: var(--color-text-subtle); text-transform: uppercase; letter-spacing: 0.08em;">or</span>
-            <div style="flex: 1; height: 1px; background: var(--color-border);"></div>
+        /* Full-bleed product photograph */
+        .left-panel-photo {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 20%;
+            display: block;
+            z-index: 0;
+        }
+
+        /* Subtle gradient overlay — keeps text readable without killing the photo */
+        .left-panel::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background:
+                linear-gradient(to bottom,
+                    rgba(0,0,0,0.38) 0%,
+                    rgba(0,0,0,0.05) 35%,
+                    rgba(0,0,0,0.05) 65%,
+                    rgba(0,0,0,0.42) 100%);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .left-top,
+        .left-bottom {
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Wordmark */
+        .left-wordmark {
+            display: inline-block;
+            font-family: 'Playfair Display', serif;
+            font-size: 1.375rem;
+            font-weight: 400;
+            letter-spacing: -0.01em;
+            color: #ffffff;
+            text-shadow: 0 1px 4px rgba(0,0,0,0.3);
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        /* Bottom meta */
+        .left-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            font-size: 0.6875rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: rgba(255,255,255,0.75);
+        }
+
+        /* ─── Right Panel ─────────────────────────────────────────────── */
+        .right-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 50%;
+            height: 100%;
+            padding: 2.5rem 3rem;
+            background: var(--bone);
+            position: relative;
+        }
+
+        /* Mobile logo — shown only on small screens */
+        .mobile-logo {
+            display: none;
+            position: absolute;
+            top: 2rem;
+            left: 2rem;
+            font-family: 'Playfair Display', serif;
+            font-size: 1.25rem;
+            font-weight: 400;
+            color: var(--ink);
+            letter-spacing: -0.01em;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .form-container {
+            width: 100%;
+            max-width: 380px;
+        }
+
+        /* Header */
+        .form-header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        .form-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.875rem;
+            font-weight: 400;
+            letter-spacing: -0.02em;
+            color: var(--ink);
+            margin-bottom: 0.5rem;
+        }
+
+        .form-subtitle {
+            font-size: 0.8125rem;
+            color: var(--mid);
+            font-weight: 400;
+        }
+
+        /* Error banner */
+        .error-banner {
+            background: rgba(124, 45, 45, 0.08);
+            border: 1px solid rgba(124, 45, 45, 0.35);
+            color: #7c2d2d;
+            padding: 0.75rem 1rem;
+            font-size: 0.8125rem;
+            border-radius: 2px;
+            margin-bottom: 1.5rem;
+        }
+
+        /* Field groups */
+        .field-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .field-label {
+            display: block;
+            font-size: 0.6875rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: #66635d;
+            margin-bottom: 0.5rem;
+        }
+
+        .field-input {
+            width: 100%;
+            padding: 0.875rem 1rem;
+            border: 1px solid var(--line);
+            border-radius: 2px;
+            font-size: 0.875rem;
+            font-family: 'Inter', sans-serif;
+            color: var(--ink);
+            background: transparent;
+            outline: none;
+            box-shadow: none;
+            transition: border-color 0.15s ease;
+            -webkit-appearance: none;
+        }
+
+        .field-input::placeholder {
+            color: var(--mid);
+        }
+
+        .field-input:focus {
+            border-color: var(--ink);
+            outline: 2px solid var(--ink);
+            outline-offset: 2px;
+            box-shadow: none;
+        }
+
+        .field-error {
+            font-size: 0.75rem;
+            color: #7c2d2d;
+            margin-top: 0.375rem;
+        }
+
+        /* Submit button */
+        .btn-submit {
+            width: 100%;
+            padding: 0.9375rem 1rem;
+            background: var(--ink);
+            color: var(--bone);
+            border: none;
+            border-radius: 2px;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.6875rem;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            cursor: pointer;
+            margin-top: 0.75rem;
+            position: relative;
+            overflow: hidden;
+            isolation: isolate;
+        }
+
+        .btn-submit span {
+            position: relative;
+            z-index: 2;
+            display: block;
+        }
+
+        .btn-submit::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: #2e2e2e;
+            z-index: 1;
+            transform: translateY(101%);
+            transition: transform 0.45s cubic-bezier(.6, 0, .2, 1);
+        }
+
+        .btn-submit:hover:not(:disabled)::before {
+            transform: translateY(0);
+        }
+
+        .btn-submit:focus-visible {
+            outline: 2px solid var(--ink);
+            outline-offset: 4px;
+        }
+
+        .btn-submit:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        /* Divider */
+        .form-divider {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin: 1.75rem 0 1.5rem;
+        }
+
+        .divider-line {
+            flex: 1;
+            height: 1px;
+            background: var(--line);
+        }
+
+        .divider-label {
+            font-size: 0.6875rem;
+            color: var(--mid);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        /* Register link */
+        .form-footer {
+            text-align: center;
+            font-size: 0.8125rem;
+            color: #66635d;
+        }
+
+        .form-footer a {
+            color: var(--ink);
+            font-weight: 500;
+            text-decoration: none;
+            position: relative;
+            display: inline-block;
+            padding-bottom: 2px;
+        }
+
+        .form-footer a::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            bottom: 0;
+            width: 100%;
+            height: 1px;
+            background: var(--ink);
+            transform: scaleX(0);
+            transform-origin: right;
+            transition: transform 0.45s cubic-bezier(.6, 0, .2, 1);
+        }
+
+        .form-footer a:hover::after {
+            transform: scaleX(1);
+            transform-origin: left;
+        }
+
+        .form-footer a:focus-visible {
+            outline: 2px solid var(--ink);
+            outline-offset: 4px;
+        }
+
+        /* Autofill override */
+        input:-webkit-autofill,
+        input:-webkit-autofill:hover,
+        input:-webkit-autofill:focus {
+            -webkit-box-shadow: 0 0 0 1000px var(--bone) inset !important;
+            -webkit-text-fill-color: var(--ink) !important;
+            transition: background-color 5000s ease-in-out 0s;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .btn-submit::before,
+            .form-footer a::after,
+            .field-input {
+                transition: none !important;
+            }
+        }
+
+        /* ─── Responsive ─────────────────────────────────────────────── */
+        @media (max-width: 768px) {
+            body {
+                overflow: auto;
+            }
+
+            .login-wrapper {
+                flex-direction: column;
+                height: auto;
+                min-height: 100vh;
+            }
+
+            .left-panel {
+                display: none;
+            }
+
+            .right-panel {
+                width: 100%;
+                min-height: 100vh;
+                padding: 5rem 2rem 3rem;
+                justify-content: flex-start;
+                padding-top: 6rem;
+            }
+
+            .mobile-logo {
+                display: block;
+            }
+
+            .form-container {
+                max-width: 100%;
+            }
+        }
+
+        @media (min-width: 769px) and (max-width: 1024px) {
+            .left-panel {
+                width: 40%;
+                padding: 2rem 2rem;
+            }
+
+            .right-panel {
+                width: 60%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="login-wrapper">
+
+    {{-- ── Left Panel: Product Photography ───────────────────────── --}}
+    <div class="left-panel">
+
+        {{-- Full-bleed product photo --}}
+        <img
+            src="{{ asset('images/assets/quokkabottles-6gLya_-tnP8-unsplash.jpg') }}"
+            alt="Alexa stainless steel bottle"
+            class="left-panel-photo"
+        >
+
+        <div class="left-top">
+            <a href="{{ route('home') }}" class="left-wordmark" aria-label="Alexa — Go to homepage">Alexa</a>
         </div>
 
-        <p style="text-align: center; font-size: 0.8125rem; color: var(--color-text-muted);">
-            New to Alexa?
-            <a href="{{ route('register') }}" id="link-create-account"
-               style="color: var(--color-text-main); font-weight: 500; text-decoration: underline; text-underline-offset: 3px;">
-                Create an Account
-            </a>
-        </p>
-    </div>
-</div>
-@endsection
+        <div class="left-bottom">
+            <span>Stainless Steel</span>
+            <span>&copy; {{ date('Y') }} Alexa</span>
+        </div>
 
+    </div>
+
+    {{-- ── Right Panel: Sign In Form ───────────────────────────────── --}}
+    <div class="right-panel">
+
+        {{-- Mobile wordmark (hidden on desktop) --}}
+        <a href="{{ route('home') }}" class="mobile-logo" aria-label="Alexa — Go to homepage">Alexa</a>
+
+        <div class="form-container">
+
+            <div class="form-header">
+                <h1 class="form-title">Welcome back</h1>
+                <p class="form-subtitle">Sign in to your Alexa account.</p>
+            </div>
+
+            @if ($errors->any())
+                <div class="error-banner">
+                    {{ $errors->first() }}
+                </div>
+            @endif
+
+            <form action="{{ route('login.post') }}" method="POST" autocomplete="on">
+                @csrf
+
+                {{-- Email --}}
+                <div class="field-group">
+                    <label for="email" class="field-label">Email Address</label>
+                    <input
+                        type="email"
+                        name="email"
+                        id="email"
+                        class="field-input"
+                        value="{{ old('email') }}"
+                        placeholder="you@example.com"
+                        autocomplete="email"
+                        required
+                        autofocus
+                    >
+                    @error('email')
+                        <p class="field-error">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                {{-- Password --}}
+                <div class="field-group">
+                    <label for="password" class="field-label">Password</label>
+                    <input
+                        type="password"
+                        name="password"
+                        id="password"
+                        class="field-input"
+                        placeholder="••••••••"
+                        autocomplete="current-password"
+                        required
+                    >
+                    @error('password')
+                        <p class="field-error">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <button type="submit" class="btn-submit" id="btn-submit-login">
+                    <span>Sign In</span>
+                </button>
+            </form>
+
+            <div class="form-divider">
+                <div class="divider-line"></div>
+                <span class="divider-label">or</span>
+                <div class="divider-line"></div>
+            </div>
+
+            <p class="form-footer">
+                New to Alexa?
+                <a href="{{ route('register') }}" id="link-create-account">Create an Account</a>
+            </p>
+
+        </div>
+    </div>
+
+</div>
+
+</body>
+</html>

@@ -66,12 +66,20 @@
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label" for="weight">Weight *</label>
+                        <label class="form-label" for="weight">Display Weight *</label>
                         <input type="text" name="weight" id="weight" value="{{ old('weight', '±320g') }}" required class="form-input" placeholder="e.g. ±320g">
                         @error('weight')
                             <span style="color: #991B1B; font-size: 0.75rem;">{{ $message }}</span>
                         @enderror
                     </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="weight_grams">Shipping Weight (grams) *</label>
+                    <input type="number" name="weight_grams" id="weight_grams" value="{{ old('weight_grams', 320) }}" min="1" step="1" required class="form-input" placeholder="e.g. 320">
+                    @error('weight_grams')
+                        <span style="color: #991B1B; font-size: 0.75rem;">{{ $message }}</span>
+                    @enderror
                 </div>
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'My Orders — Alexa')
+@section('title', 'My Orders - Alexa')
 @section('meta_description', 'View your order history, payment settlement states, and shipment tracking for Alexa drinkware.')
 
 @push('styles')
@@ -61,20 +61,18 @@
 
     .order-item-thumb {
         width: 4rem;
-        height: 4rem;
-        background: var(--color-surface);
-        border: 1px solid var(--color-border);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 0.375rem;
+        height: 5rem;
+        background: #e4e1dc;
         overflow: hidden;
+        flex-shrink: 0;
     }
 
     .order-item-thumb img {
-        max-width: 100%;
-        max-height: 100%;
-        object-fit: contain;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        display: block;
     }
 
     .status-badge {

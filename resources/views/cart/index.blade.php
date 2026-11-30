@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Shopping Cart — Alexa')
+@section('title', 'Shopping Cart - Alexa')
 @section('meta_description', 'Review items in your Alexa shopping cart.')
 
 @push('styles')
@@ -21,7 +21,7 @@
 
     .cart-item-card {
         display: grid;
-        grid-template-columns: 5.5rem 1fr;
+        grid-template-columns: 96px 1fr;
         gap: 1.5rem;
         padding: 2rem 0;
         border-bottom: 1px solid var(--color-border);
@@ -30,32 +30,48 @@
 
     @media (min-width: 640px) {
         .cart-item-card {
-            grid-template-columns: 7rem 1fr auto;
+            grid-template-columns: 128px 1fr auto;
             align-items: center;
         }
     }
 
     .cart-item-image-wrap {
-        background-color: var(--color-surface);
-        aspect-ratio: 1 / 1;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 0.75rem;
+        display: block;
+        width: 96px;
+        aspect-ratio: 4 / 5;
+        background-color: #e4e1dc;
         overflow: hidden;
+        flex-shrink: 0;
+    }
+
+    @media (min-width: 640px) {
+        .cart-item-image-wrap {
+            width: 128px;
+        }
     }
 
     .cart-item-image {
         width: 100%;
         height: 100%;
-        object-fit: contain;
+        object-fit: cover;
+        object-position: center;
+        display: block;
+        transition: transform 0.8s cubic-bezier(.2,.8,.3,1);
+    }
+
+    .cart-item-image-wrap:hover .cart-item-image {
+        transform: scale(1.05);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .cart-item-image { transition: none !important; }
     }
 
     .cart-qty-form {
         display: inline-flex;
         align-items: center;
         border: 1px solid var(--color-border);
-        background: #FFFFFF;
+        background: transparent;
         height: 2.5rem;
     }
 

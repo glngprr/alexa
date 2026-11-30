@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Manage Order ' . $order->order_number . ' — Alexa Admin')
+@section('title', 'Manage Order ' . $order->order_number . ' - Alexa Admin')
 
 @section('content')
 <div class="page-header">
@@ -153,6 +153,14 @@
                         <strong style="font-family: monospace;">{{ $order->shipment->waybill_id ?: 'Awaiting Courier Assignment' }}</strong>
                     </div>
                     <div>
+                        <span style="font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--color-text-muted); display: block;">Biteship Order ID</span>
+                        <strong style="font-family: monospace;">{{ $order->shipment->biteship_order_id ?: '-' }}</strong>
+                    </div>
+                    <div>
+                        <span style="font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--color-text-muted); display: block;">Biteship Tracking ID</span>
+                        <strong style="font-family: monospace;">{{ $order->shipment->biteship_tracking_id ?: '-' }}</strong>
+                    </div>
+                    <div>
                         <span style="font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--color-text-muted); display: block;">Tracking URL</span>
                         @if($order->shipment->tracking_url)
                             <a href="{{ $order->shipment->tracking_url }}" target="_blank" rel="noopener" style="font-size: 0.75rem; text-decoration: underline; color: #1E40AF;">
@@ -187,10 +195,32 @@
                 </p>
 
                 @if($order->canBeShipped())
+                    @if(!empty($pendingBiteshipRecovery))
+                        <div style="margin-bottom: 1rem; padding: 0.875rem 1rem; background: #FFF8E6; border: 1px solid #FFE6A3; font-size: 0.8125rem; color: #8F6B00;">
+                            Pending Biteship recovery detected for Order ID <code>{{ $pendingBiteshipRecovery['biteship_order_id'] ?? '-' }}</code>. Submitting will sync the existing Biteship shipment without creating a duplicate order.
+                        </div>
+                    @endif
+
                     <form action="{{ route('admin.orders.shipment.store', $order->order_number) }}" method="POST">
                         @csrf
+                        <div class="form-group" style="margin-bottom: 1rem;">
+                            <label class="form-label" for="courier_option">Courier &amp; Service</label>
+                            <select name="courier_option" id="courier_option" class="form-select" required>
+                                <option value="">Select courier and service...</option>
+                                @foreach($supportedCouriers ?? [] as $courierCode => $courierConfig)
+                                    <optgroup label="{{ $courierConfig['name'] ?? strtoupper($courierCode) }}">
+                                        @foreach($courierConfig['services'] ?? [] as $serviceCode => $serviceLabel)
+                                            <option value="{{ $courierCode }}|{{ $serviceCode }}" {{ old('courier_option') === "{$courierCode}|{$serviceCode}" ? 'selected' : '' }}>
+                                                {{ $courierConfig['name'] ?? strtoupper($courierCode) }} — {{ $serviceLabel }}
+                                            </option>
+                                        @endforeach
+                                    </optgroup>
+                                @endforeach
+                            </select>
+                        </div>
+
                         <button type="submit" class="btn-editorial btn-editorial-primary" id="btn-admin-fulfill-order">
-                            Dispatch Shipment &rarr;
+                            Create Biteship Shipment &rarr;
                         </button>
                     </form>
                 @elseif($order->paymentStatus() !== 'paid')

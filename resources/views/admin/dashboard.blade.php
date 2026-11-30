@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Admin Dashboard — Alexa')
+@section('title', 'Admin Dashboard - Alexa')
 
 @section('content')
 <div class="page-header">

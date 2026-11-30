@@ -8,6 +8,7 @@ use App\Http\Controllers\Customer\OrderController;
 use App\Http\Controllers\Customer\PaymentController;
 use App\Http\Controllers\Customer\ProductController;
 use App\Http\Controllers\Customer\TrackingController;
+use App\Http\Controllers\Webhook\BiteshipWebhookController;
 use App\Http\Controllers\Webhook\MidtransWebhookController;
 use Illuminate\Http\Request;
 use App\Models\User;
@@ -23,6 +24,9 @@ Route::get('/products/{product:slug}', [ProductController::class, 'show'])->name
 
 // Midtrans Webhook Notification (CSRF Exempt in bootstrap/app.php)
 Route::post('/payments/midtrans/notification', [MidtransWebhookController::class, 'handle'])->name('payments.midtrans.notification');
+
+// Biteship Webhook Notification (CSRF Exempt in bootstrap/app.php)
+Route::post('/webhooks/biteship', [BiteshipWebhookController::class, 'handle'])->name('webhooks.biteship');
 
 // Shopping Cart & Checkout Routes (Requires Authentication)
 Route::middleware('auth')->group(function () {

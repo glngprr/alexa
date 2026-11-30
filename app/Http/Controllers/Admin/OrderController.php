@@ -64,7 +64,10 @@ class OrderController extends Controller
             'shipment',
         ]);
 
-        return view('admin.orders.show', compact('order'));
+        $supportedCouriers = (array) config('services.biteship.couriers', []);
+        $pendingBiteshipRecovery = \Illuminate\Support\Facades\Cache::get("biteship_pending_persist:{$order->order_number}");
+
+        return view('admin.orders.show', compact('order', 'supportedCouriers', 'pendingBiteshipRecovery'));
     }
 
     /**

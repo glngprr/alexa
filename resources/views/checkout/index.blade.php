@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Checkout — Alexa')
+@section('title', 'Checkout - Alexa')
 @section('meta_description', 'Complete your order and enter shipping details for your Alexa drinkware.')
 
 @push('styles')
@@ -65,7 +65,9 @@
     }
 
     .form-input:focus, .form-textarea:focus {
-        border-color: var(--color-text-main);
+        outline: 2px solid var(--ink);
+        outline-offset: 2px;
+        border-color: var(--ink);
     }
 
     .summary-card {
@@ -218,9 +220,9 @@
                                 $product = $variant?->product;
                             @endphp
                             <div class="summary-item-row">
-                                <div style="background: #FFFFFF; aspect-ratio: 1/1; padding: 0.25rem; border: 1px solid var(--color-border); display: flex; align-items: center; justify-content: center;">
+                                <div style="background: #e4e1dc; aspect-ratio: 4/5; overflow: hidden; flex-shrink: 0;">
                                     @if($variant && $variant->image)
-                                        <img src="{{ asset($variant->image) }}" alt="{{ $variant->name }}" style="max-width: 100%; max-height: 100%; object-fit: contain;">
+                                        <img src="{{ asset($variant->image) }}" alt="{{ $variant->name }}" style="width: 100%; height: 100%; object-fit: cover; object-position: center; display: block;">
                                     @endif
                                 </div>
                                 <div>

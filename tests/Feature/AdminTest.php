@@ -214,6 +214,7 @@ class AdminTest extends TestCase
             'material' => '18/8 Stainless Steel',
             'lid_type' => 'Aero Sip Cap',
             'weight' => '±290g',
+            'weight_grams' => 290,
             'status' => 'active',
             'variant_name' => 'Aeris Pearl',
             'color_name' => 'Pearl White',
@@ -230,6 +231,7 @@ class AdminTest extends TestCase
         $this->assertDatabaseHas('products', [
             'name' => 'Alexa Aeris Tumbler',
             'slug' => 'alexa-aeris-tumbler',
+            'weight_grams' => 290,
         ]);
         $this->assertDatabaseHas('product_variants', [
             'sku' => 'ALX-AER-PRL',
@@ -267,6 +269,7 @@ class AdminTest extends TestCase
             'material' => '18/8 Stainless Steel',
             'lid_type' => 'Aero Sip Cap',
             'weight' => '±295g',
+            'weight_grams' => 295,
             'status' => 'active',
         ]);
 
@@ -423,7 +426,7 @@ class AdminTest extends TestCase
         ]);
 
         $response = $this->actingAs($admin)->post(route('admin.orders.shipment.store', $order->order_number));
-        $response->assertRedirect(route('orders.show', $order->order_number));
+        $response->assertRedirect(route('admin.orders.show', $order->order_number));
         $response->assertSessionHas('error');
 
         $this->assertEquals(1, $order->shipments()->count());
@@ -448,5 +451,48 @@ class AdminTest extends TestCase
         // Product and order records remain intact
         $this->assertDatabaseHas('products', ['id' => $product->id]);
         $this->assertDatabaseHas('order_items', ['id' => $order->orderItems->first()->id]);
+    }
+
+    /**
+     * 12. Product weight_grams validation rejects missing, zero, negative, and non-integer values.
+     */
+    public function test_product_weight_grams_validation_and_catalog_values(): void
+    {
+        $admin = $this->createAdmin();
+        $collection = Collection::first();
+
+        $basePayload = [
+            'collection_id' => $collection->id,
+            'name' => 'Alexa Test Bottle',
+            'description' => 'Test description.',
+            'capacity' => '500 ml',
+            'material' => '18/8 Stainless Steel',
+            'lid_type' => 'Screw Cap',
+            'weight' => '±300g',
+            'status' => 'active',
+            'variant_name' => 'Test Variant',
+            'color_name' => 'Black',
+            'sku' => 'ALX-TST-BLK',
+            'price' => 500000,
+            'stock' => 10,
+        ];
+
+        foreach ([null, 0, -10, 'abc'] as $invalidWeight) {
+            $payload = $basePayload;
+            if ($invalidWeight !== null) {
+                $payload['weight_grams'] = $invalidWeight;
+            }
+
+            $response = $this->actingAs($admin)->post(route('admin.products.store'), $payload);
+            $response->assertSessionHasErrors('weight_grams');
+        }
+
+        // Verify CatalogSeeder normalized weight_grams values
+        $this->assertEquals(280, Product::where('slug', 'alexa-forma')->value('weight_grams'));
+        $this->assertEquals(240, Product::where('slug', 'alexa-sora')->value('weight_grams'));
+        $this->assertEquals(320, Product::where('slug', 'alexa-flow')->value('weight_grams'));
+        $this->assertEquals(300, Product::where('slug', 'alexa-pulse')->value('weight_grams'));
+        $this->assertEquals(390, Product::where('slug', 'alexa-rover')->value('weight_grams'));
+        $this->assertEquals(450, Product::where('slug', 'alexa-summit')->value('weight_grams'));
     }
 }
