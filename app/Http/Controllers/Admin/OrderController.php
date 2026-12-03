@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\ProductVariant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class OrderController extends Controller
@@ -80,38 +82,63 @@ class OrderController extends Controller
             'order_status' => ['required', 'string', 'in:pending,processing,packed,shipped,delivered,cancelled'],
         ]);
 
-        $currentStatus = $order->order_status;
         $newStatus = $validated['order_status'];
 
-        if ($currentStatus === $newStatus) {
-            return back()->with('info', "Order status is already {$newStatus}.");
-        }
+        $result = DB::transaction(function () use ($order, $newStatus) {
+            $lockedOrder = Order::lockForUpdate()
+                ->with(['orderItems', 'shipment', 'payment'])
+                ->findOrFail($order->id);
 
-        // Rule: Delivered is terminal, cannot regress
-        if ($currentStatus === 'delivered' && $newStatus !== 'delivered') {
-            return back()->with('error', 'Cannot change status of an already delivered order.');
-        }
+            $currentStatus = $lockedOrder->order_status;
 
-        // Rule: Cancelled is terminal, cannot regress
-        if ($currentStatus === 'cancelled' && $newStatus !== 'cancelled') {
-            return back()->with('error', 'Cannot reactivate a cancelled order.');
-        }
+            if ($currentStatus === $newStatus) {
+                return ['type' => 'info', 'message' => "Order status is already {$newStatus}."];
+            }
 
-        // Rule: If shipment is already delivered, order cannot be demoted
-        if ($order->shipment && $order->shipment->isDelivered() && $newStatus !== 'delivered') {
-            return back()->with('error', 'Shipment has already been delivered to customer. Order status cannot be reverted.');
-        }
+            // Rule: Delivered is terminal, cannot regress
+            if ($currentStatus === 'delivered' && $newStatus !== 'delivered') {
+                return ['type' => 'error', 'message' => 'Cannot change status of an already delivered order.'];
+            }
 
-        // Rule: Do not change order to shipped or delivered if unpaid unless cancelled
-        if ($order->paymentStatus() !== 'paid' && in_array($newStatus, ['processing', 'packed', 'shipped', 'delivered'])) {
-            return back()->with('error', 'Order cannot advance to fulfillment while payment is unpaid.');
-        }
+            // Rule: Cancelled is terminal, cannot regress
+            if ($currentStatus === 'cancelled' && $newStatus !== 'cancelled') {
+                return ['type' => 'error', 'message' => 'Cannot reactivate a cancelled order.'];
+            }
 
-        $order->update([
-            'order_status' => $newStatus,
-        ]);
+            // Rule: If shipment is already delivered, order cannot be demoted
+            if ($lockedOrder->shipment && $lockedOrder->shipment->isDelivered() && $newStatus !== 'delivered') {
+                return ['type' => 'error', 'message' => 'Shipment has already been delivered to customer. Order status cannot be reverted.'];
+            }
+
+            // Rule: Do not change order to shipped or delivered if unpaid unless cancelled
+            if ($lockedOrder->paymentStatus() !== 'paid' && in_array($newStatus, ['processing', 'packed', 'shipped', 'delivered'])) {
+                return ['type' => 'error', 'message' => 'Order cannot advance to fulfillment while payment is unpaid.'];
+            }
+
+            // Restore variant stock exactly once when transitioning from a non-cancelled state to cancelled
+            if ($currentStatus !== 'cancelled' && $newStatus === 'cancelled') {
+                foreach ($lockedOrder->orderItems as $item) {
+                    if ($item->product_variant_id) {
+                        $variant = ProductVariant::lockForUpdate()->find($item->product_variant_id);
+                        if ($variant) {
+                            $variant->increment('stock', (int) $item->quantity);
+                        }
+                    }
+                }
+            }
+
+            $lockedOrder->update([
+                'order_status' => $newStatus,
+            ]);
+
+            return ['type' => 'success', 'message' => "Order status updated to '" . ucfirst($newStatus) . "'."];
+        });
+
+        if ($result['type'] !== 'success') {
+            return back()->with($result['type'], $result['message']);
+        }
 
         return redirect()->route('admin.orders.show', $order->order_number)
-            ->with('success', "Order status updated to '" . ucfirst($newStatus) . "'.");
+            ->with('success', $result['message']);
     }
 }

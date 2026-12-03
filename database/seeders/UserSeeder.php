@@ -21,26 +21,24 @@ class UserSeeder extends Seeder
         }
 
         // 1. Admin Account (Full access to Admin panel at /admin)
-        User::updateOrCreate(
-            ['email' => 'admin@alexa.test'],
-            [
-                'name' => 'Alexa Admin',
-                'password' => Hash::make('password'),
-                'is_admin' => true,
-                'email_verified_at' => now(),
-            ]
-        );
+        $admin = User::firstOrNew(['email' => 'admin@alexa.test']);
+        $admin->fill([
+            'name' => 'Alexa Admin',
+            'password' => Hash::make('password'),
+            'email_verified_at' => now(),
+        ]);
+        $admin->is_admin = true;
+        $admin->save();
 
         // 2. Customer Account (Standard customer for catalog, cart, checkout)
-        User::updateOrCreate(
-            ['email' => 'customer@alexa.test'],
-            [
-                'name' => 'Alexa Customer',
-                'password' => Hash::make('password'),
-                'is_admin' => false,
-                'email_verified_at' => now(),
-            ]
-        );
+        $customer = User::firstOrNew(['email' => 'customer@alexa.test']);
+        $customer->fill([
+            'name' => 'Alexa Customer',
+            'password' => Hash::make('password'),
+            'email_verified_at' => now(),
+        ]);
+        $customer->is_admin = false;
+        $customer->save();
     }
 }
 

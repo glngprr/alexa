@@ -805,12 +805,24 @@ class ShipmentTest extends TestCase
     }
 
     /**
+     * Configure a valid Biteship webhook signature key/secret and return the matching header.
+     *
+     * @return array<string, string>
+     */
+    private function biteshipWebhookSignatureHeaders(): array
+    {
+        Config::set('services.biteship.webhook_signature_key', 'X-Biteship-Signature');
+        Config::set('services.biteship.webhook_signature_secret', 'test-webhook-secret');
+
+        return ['X-Biteship-Signature' => 'test-webhook-secret'];
+    }
+
+    /**
      * 22. Valid order.waybill_id webhook updates shipment waybill_id.
      */
     public function test_biteship_webhook_waybill_event_updates_waybill(): void
     {
-        Config::set('services.biteship.webhook_signature_key', '');
-        Config::set('services.biteship.webhook_signature_secret', '');
+        $headers = $this->biteshipWebhookSignatureHeaders();
 
         $customer = User::factory()->create();
         $order = $this->createPaidOrder($customer);
@@ -824,9 +836,9 @@ class ShipmentTest extends TestCase
             'status' => 'pending',
         ]);
 
-        $response = $this->withHeaders([
+        $response = $this->withHeaders(array_merge($headers, [
             'X-Biteship-Delivery-Id' => 'deliv-waybill-001',
-        ])->postJson(route('webhooks.biteship'), [
+        ]))->postJson(route('webhooks.biteship'), [
             'event' => 'order.waybill_id',
             'order_id' => 'bsh-wh-order-2',
             'courier_waybill_id' => 'JNE-AWB-778899',
@@ -874,10 +886,9 @@ class ShipmentTest extends TestCase
      */
     public function test_biteship_webhook_unknown_order_and_unsupported_event_handled_safely(): void
     {
-        Config::set('services.biteship.webhook_signature_key', '');
-        Config::set('services.biteship.webhook_signature_secret', '');
+        $headers = $this->biteshipWebhookSignatureHeaders();
 
-        $unknownOrderResp = $this->postJson(route('webhooks.biteship'), [
+        $unknownOrderResp = $this->withHeaders($headers)->postJson(route('webhooks.biteship'), [
             'event' => 'order.status',
             'order_id' => 'non-existent-biteship-id',
             'status' => 'delivered',
@@ -885,7 +896,7 @@ class ShipmentTest extends TestCase
         $unknownOrderResp->assertStatus(200)
             ->assertJson(['status' => 'success']);
 
-        $unsupportedEventResp = $this->postJson(route('webhooks.biteship'), [
+        $unsupportedEventResp = $this->withHeaders($headers)->postJson(route('webhooks.biteship'), [
             'event' => 'order.price',
             'order_id' => 'non-existent-biteship-id',
             'price' => 15000,
@@ -899,8 +910,7 @@ class ShipmentTest extends TestCase
      */
     public function test_biteship_webhook_duplicate_delivery_id_is_idempotent(): void
     {
-        Config::set('services.biteship.webhook_signature_key', '');
-        Config::set('services.biteship.webhook_signature_secret', '');
+        $headers = $this->biteshipWebhookSignatureHeaders();
 
         $customer = User::factory()->create();
         $order = $this->createPaidOrder($customer);
@@ -918,11 +928,11 @@ class ShipmentTest extends TestCase
             'status' => 'picked',
         ];
 
-        $first = $this->withHeaders(['X-Biteship-Delivery-Id' => 'deliv-dup-1'])
+        $first = $this->withHeaders(array_merge($headers, ['X-Biteship-Delivery-Id' => 'deliv-dup-1']))
             ->postJson(route('webhooks.biteship'), $payload);
         $first->assertStatus(200);
 
-        $second = $this->withHeaders(['X-Biteship-Delivery-Id' => 'deliv-dup-1'])
+        $second = $this->withHeaders(array_merge($headers, ['X-Biteship-Delivery-Id' => 'deliv-dup-1']))
             ->postJson(route('webhooks.biteship'), $payload);
         $second->assertStatus(200);
 
@@ -936,8 +946,7 @@ class ShipmentTest extends TestCase
      */
     public function test_biteship_webhook_unknown_status_does_not_mark_delivered_or_regress(): void
     {
-        Config::set('services.biteship.webhook_signature_key', '');
-        Config::set('services.biteship.webhook_signature_secret', '');
+        $headers = $this->biteshipWebhookSignatureHeaders();
 
         $customer = User::factory()->create();
         $order = $this->createPaidOrder($customer);
@@ -949,7 +958,7 @@ class ShipmentTest extends TestCase
             'status' => 'in_transit',
         ]);
 
-        $response = $this->postJson(route('webhooks.biteship'), [
+        $response = $this->withHeaders($headers)->postJson(route('webhooks.biteship'), [
             'event' => 'order.status',
             'order_id' => 'bsh-wh-order-5',
             'status' => 'some_unrecognized_biteship_state',

@@ -133,7 +133,7 @@ return [
     ],
 
     'footer' => [
-        'description' => 'Everyday essentials defined by simplicity, refined proportions, and understated character. Crafted for considered hydration routines.',
+        'description' => 'Everyday essentials, defined by simplicity.',
         'tagline' => 'Designed for considered daily routines.',
     ],
 ];

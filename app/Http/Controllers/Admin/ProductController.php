@@ -99,7 +99,7 @@ class ProductController extends Controller
         $imagePath = 'images/products/core-forma-midnight.png';
         if ($request->hasFile('image_file')) {
             $file = $request->file('image_file');
-            $fileName = time() . '_' . Str::slug($validated['sku']) . '.' . $file->getClientOriginalExtension();
+            $fileName = time() . '_' . Str::slug($validated['sku']) . '.' . $file->extension();
             $file->move(public_path('images/products'), $fileName);
             $imagePath = 'images/products/' . $fileName;
         } elseif (!empty($validated['image'])) {

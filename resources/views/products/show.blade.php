@@ -265,7 +265,7 @@
             </p>
 
             <!-- Variant Selector -->
-            <div style="margin-bottom: 2rem; padding: 1.5rem; background: var(--color-surface); border: 1px solid var(--color-border);">
+            <div style="margin-bottom: 2rem; padding: 1.5rem; background: var(--color-surface-subtle); border: 1px solid var(--color-border);">
                 <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 1rem;">
                     <span style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--color-text-main); font-weight: 600;">
                         Color: <span id="selected-color-name" style="font-weight: 400; color: var(--color-text-muted);">{{ $defaultVariant ? $defaultVariant->color_name : '' }}</span>

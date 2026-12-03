@@ -312,4 +312,52 @@ class CartTest extends TestCase
         $this->assertInstanceOf(Cart::class, $user->cart);
         $this->assertEquals($cart->id, $user->cart->id);
     }
+
+    /**
+     * 14. Cart decrement form has no duplicate name="quantity" on buttons and decrements/increments accurately.
+     */
+    public function test_cart_decrement_and_increment_update_quantity_and_totals(): void
+    {
+        $user = User::factory()->create();
+        $variant = ProductVariant::where('sku', 'ALX-FRM-MID')->first(); // price 899000
+        $variant->update(['stock' => 10]);
+
+        $cart = Cart::create(['user_id' => $user->id]);
+        $item = $cart->cartItems()->create([
+            'product_variant_id' => $variant->id,
+            'quantity' => 3,
+        ]);
+
+        // Verify UI renders single name="quantity" input and onclick handlers without button name collision
+        $view = $this->actingAs($user)->get(route('cart.index'));
+        $view->assertStatus(200);
+        $this->assertSame(1, substr_count($view->getContent(), 'name="quantity"'));
+
+        // Decrement 3 -> 2
+        $res1 = $this->actingAs($user)->patch(route('cart.items.update', $item), ['quantity' => 2]);
+        $res1->assertRedirect(route('cart.index'));
+        $this->assertEquals(2, $item->fresh()->quantity);
+        $this->assertEquals(2 * $variant->price, $cart->fresh()->total());
+
+        // Decrement 2 -> 1
+        $res2 = $this->actingAs($user)->patch(route('cart.items.update', $item), ['quantity' => 1]);
+        $res2->assertRedirect(route('cart.index'));
+        $this->assertEquals(1, $item->fresh()->quantity);
+        $this->assertEquals($variant->price, $cart->fresh()->total());
+
+        // Attempting 0 or negative does not reduce below 1
+        $resZero = $this->actingAs($user)->patch(route('cart.items.update', $item), ['quantity' => 0]);
+        $resZero->assertSessionHasErrors('quantity');
+        $this->assertEquals(1, $item->fresh()->quantity);
+
+        $resNeg = $this->actingAs($user)->patch(route('cart.items.update', $item), ['quantity' => -1]);
+        $resNeg->assertSessionHasErrors('quantity');
+        $this->assertEquals(1, $item->fresh()->quantity);
+
+        // Increment 1 -> 2 still works
+        $resInc = $this->actingAs($user)->patch(route('cart.items.update', $item), ['quantity' => 2]);
+        $resInc->assertRedirect(route('cart.index'));
+        $this->assertEquals(2, $item->fresh()->quantity);
+        $this->assertEquals(2 * $variant->price, $cart->fresh()->total());
+    }
 }

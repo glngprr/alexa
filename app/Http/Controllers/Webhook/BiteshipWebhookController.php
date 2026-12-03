@@ -172,7 +172,7 @@ class BiteshipWebhookController extends Controller
         $expectedSecret = (string) config('services.biteship.webhook_signature_secret', '');
 
         if ($headerName === '' && $expectedSecret === '') {
-            return true;
+            return app()->environment('local');
         }
 
         if ($headerName === '' || $expectedSecret === '') {

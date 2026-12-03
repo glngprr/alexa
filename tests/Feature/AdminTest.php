@@ -495,4 +495,114 @@ class AdminTest extends TestCase
         $this->assertEquals(390, Product::where('slug', 'alexa-rover')->value('weight_grams'));
         $this->assertEquals(450, Product::where('slug', 'alexa-summit')->value('weight_grams'));
     }
+
+    /**
+     * 13. Cancelling an order restores variant stock once for all order items.
+     */
+    public function test_admin_cancelling_order_restores_variant_stock_once(): void
+    {
+        $admin = $this->createAdmin();
+        $customer = $this->createCustomer();
+
+        $variant1 = ProductVariant::where('sku', 'ALX-FRM-MID')->first();
+        $variant2 = ProductVariant::where('sku', 'ALX-FLW-SNW')->first();
+        $variant1->update(['stock' => 20]);
+        $variant2->update(['stock' => 15]);
+
+        // Place order via checkout (deducts 2 from variant1 -> 18, 3 from variant2 -> 12)
+        $cart = \App\Models\Cart::create(['user_id' => $customer->id]);
+        $cart->cartItems()->create(['product_variant_id' => $variant1->id, 'quantity' => 2]);
+        $cart->cartItems()->create(['product_variant_id' => $variant2->id, 'quantity' => 3]);
+
+        $this->actingAs($customer)->post(route('checkout.store'), [
+            'recipient_name' => 'Budi',
+            'phone' => '08123456789',
+            'address' => 'Jl. Sudirman No. 1',
+            'city' => 'Jakarta',
+            'province' => 'DKI Jakarta',
+            'postal_code' => '12190',
+        ])->assertRedirect();
+
+        $order = Order::where('user_id', $customer->id)->latest('id')->first();
+        $this->assertEquals(18, $variant1->fresh()->stock);
+        $this->assertEquals(12, $variant2->fresh()->stock);
+
+        // Cancel order -> restores stock to 20 and 15
+        $cancelResp = $this->actingAs($admin)->patch(route('admin.orders.status.update', $order->order_number), [
+            'order_status' => 'cancelled',
+        ]);
+        $cancelResp->assertRedirect(route('admin.orders.show', $order->order_number));
+        $this->assertEquals('cancelled', $order->fresh()->order_status);
+        $this->assertEquals(20, $variant1->fresh()->stock);
+        $this->assertEquals(15, $variant2->fresh()->stock);
+
+        // Repeating cancellation does not restore stock twice
+        $repeatResp = $this->actingAs($admin)->patch(route('admin.orders.status.update', $order->order_number), [
+            'order_status' => 'cancelled',
+        ]);
+        $repeatResp->assertSessionHas('info');
+        $this->assertEquals(20, $variant1->fresh()->stock);
+        $this->assertEquals(15, $variant2->fresh()->stock);
+    }
+
+    /**
+     * 14. Non-cancelled status transitions do not restore stock, and Midtrans expire + cancel does not duplicate restoration.
+     */
+    public function test_non_cancel_transitions_and_midtrans_webhooks_do_not_duplicate_stock_restoration(): void
+    {
+        $admin = $this->createAdmin();
+        $customer = $this->createCustomer();
+        $variant = ProductVariant::where('sku', 'ALX-FRM-MID')->first();
+        $variant->update(['stock' => 20]);
+
+        $cart = \App\Models\Cart::create(['user_id' => $customer->id]);
+        $cart->cartItems()->create(['product_variant_id' => $variant->id, 'quantity' => 4]);
+
+        $this->actingAs($customer)->post(route('checkout.store'), [
+            'recipient_name' => 'Siti',
+            'phone' => '08123456789',
+            'address' => 'Jl. Thamrin No. 2',
+            'city' => 'Jakarta',
+            'province' => 'DKI Jakarta',
+            'postal_code' => '10230',
+        ])->assertRedirect();
+
+        $order = Order::where('user_id', $customer->id)->latest('id')->first();
+        $this->assertEquals(16, $variant->fresh()->stock);
+
+        // Simulate Midtrans payment expiration webhook -> payment becomes expired, order remains pending, stock still 16
+        \Illuminate\Support\Facades\Config::set('services.midtrans.server_key', 'test-midtrans-server-key');
+        $grossAmount = (string) $order->total;
+        $sigExpire = hash('sha512', $order->order_number . '202' . $grossAmount . 'test-midtrans-server-key');
+
+        $this->postJson(route('payments.midtrans.notification'), [
+            'order_id' => $order->order_number,
+            'status_code' => '202',
+            'gross_amount' => $grossAmount,
+            'signature_key' => $sigExpire,
+            'transaction_status' => 'expire',
+            'transaction_id' => 'mid-exp-1',
+        ])->assertStatus(200);
+
+        $this->assertEquals('pending', $order->fresh()->order_status);
+        $this->assertEquals(16, $variant->fresh()->stock);
+
+        // Admin cancels the expired order -> stock restored once to 20
+        $this->actingAs($admin)->patch(route('admin.orders.status.update', $order->order_number), [
+            'order_status' => 'cancelled',
+        ])->assertRedirect(route('admin.orders.show', $order->order_number));
+
+        $this->assertEquals(20, $variant->fresh()->stock);
+
+        // A second paid order transitioning processing -> packed -> shipped does NOT restore stock
+        $paidOrder = $this->createSampleOrder($customer); // uses ALX-FRM-MID qty 1, payment paid
+        $paidOrder->update(['order_status' => 'processing']);
+        $stockBefore = $variant->fresh()->stock;
+
+        $this->actingAs($admin)->patch(route('admin.orders.status.update', $paidOrder->order_number), [
+            'order_status' => 'packed',
+        ])->assertRedirect(route('admin.orders.show', $paidOrder->order_number));
+
+        $this->assertEquals($stockBefore, $variant->fresh()->stock);
+    }
 }

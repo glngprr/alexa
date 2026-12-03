@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Edit ' . $product->name . ' — Alexa Admin')
+@section('title', 'Edit ' . $product->name . ' - Alexa Admin')
 
 @section('content')
 <div class="page-header">

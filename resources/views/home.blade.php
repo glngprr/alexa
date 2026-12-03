@@ -590,19 +590,36 @@
         text-transform: uppercase;
         opacity: 0;
         transform: translateY(12px);
+        overflow: hidden;
+        isolation: isolate;
         transition:
             opacity 0.45s cubic-bezier(0.2, 0.8, 0.3, 1),
-            transform 0.45s cubic-bezier(0.2, 0.8, 0.3, 1),
-            background-color 0.25s ease;
+            transform 0.45s cubic-bezier(0.2, 0.8, 0.3, 1);
     }
 
-    .card .add:hover:not(:disabled) {
+    .card .add::before {
+        content: '';
+        position: absolute;
+        inset: 0;
         background: #2e2e2e;
+        z-index: -1;
+        transform: translateY(101%);
+        transition: transform 0.45s cubic-bezier(0.6, 0, 0.2, 1);
+    }
+
+    @media (hover: hover) {
+        .card .add:hover:not(:disabled)::before {
+            transform: translateY(0);
+        }
     }
 
     .card .add:disabled {
-        cursor: default;
-        opacity: 0.75;
+        cursor: not-allowed;
+        opacity: 0.45;
+    }
+
+    .card .add:disabled::before {
+        display: none;
     }
 
     .card:hover .add,

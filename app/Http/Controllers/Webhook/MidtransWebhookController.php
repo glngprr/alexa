@@ -85,9 +85,11 @@ class MidtransWebhookController extends Controller
 
         try {
             DB::transaction(function () use ($order, $payload, $mappedStatus) {
-                $payment = $order->payment ?? $order->payments()->create([
+                $lockedOrder = Order::lockForUpdate()->findOrFail($order->id);
+
+                $payment = $lockedOrder->payment ?? $lockedOrder->payments()->create([
                     'payment_gateway' => 'midtrans',
-                    'amount' => $order->total,
+                    'amount' => $lockedOrder->total,
                     'status' => 'pending',
                 ]);
 
@@ -105,7 +107,9 @@ class MidtransWebhookController extends Controller
 
                 if ($mappedStatus === 'paid') {
                     $updateData['paid_at'] = $payment->paid_at ?? now();
-                    $order->update(['order_status' => 'processing']);
+                    if ($lockedOrder->order_status !== 'cancelled') {
+                        $lockedOrder->update(['order_status' => 'processing']);
+                    }
                 }
 
                 $payment->update($updateData);

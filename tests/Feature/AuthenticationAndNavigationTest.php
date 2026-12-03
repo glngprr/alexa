@@ -64,9 +64,9 @@ class AuthenticationAndNavigationTest extends TestCase
     }
 
     /**
-     * 4. Normal login redirects default to /products (product catalog).
+     * 4. Normal login redirects customer to home.
      */
-    public function test_standard_login_redirects_to_products_catalog(): void
+    public function test_standard_login_redirects_customer_to_home(): void
     {
         $user = User::factory()->create([
             'email' => 'customer@example.com',
@@ -78,7 +78,7 @@ class AuthenticationAndNavigationTest extends TestCase
             'password' => 'Password123',
         ]);
 
-        $response->assertRedirect(route('products.index'));
+        $response->assertRedirect(route('home'));
         $this->assertAuthenticatedAs($user);
     }
 

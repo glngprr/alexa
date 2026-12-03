@@ -34,7 +34,8 @@
         border-color: var(--color-text-main);
     }
 
-    .filter-tab.active {
+    .filter-tab.active,
+    .filter-tab.active:hover {
         background: var(--color-text-main);
         color: #FFFFFF;
         border-color: var(--color-text-main);

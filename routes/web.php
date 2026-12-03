@@ -72,6 +72,10 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/orders/{order}', [\App\Http\Controllers\Admin\OrderController::class, 'show'])->name('orders.show');
     Route::patch('/orders/{order}/status', [\App\Http\Controllers\Admin\OrderController::class, 'updateStatus'])->name('orders.status.update');
     Route::post('/orders/{order}/shipment', [AdminShipmentController::class, 'store'])->name('orders.shipment.store');
+
+    // Admin Account Management
+    Route::get('/admins/create', [\App\Http\Controllers\Admin\AdminUserController::class, 'create'])->name('admins.create');
+    Route::post('/admins', [\App\Http\Controllers\Admin\AdminUserController::class, 'store'])->name('admins.store');
 });
 
 // Authentication endpoints for redirect handling and session login
@@ -87,13 +91,18 @@ Route::post('/login', function (Request $request) {
 
     if (Auth::attempt($credentials)) {
         $request->session()->regenerate();
-        return redirect()->intended(route('products.index'));
+
+        if (Auth::user()?->is_admin) {
+            return redirect()->route('admin.dashboard');
+        }
+
+        return redirect()->intended(route('home'));
     }
 
     return back()->withErrors([
         'email' => 'The provided credentials do not match our records.',
     ]);
-})->name('login.post');
+})->middleware('throttle:5,1')->name('login.post');
 
 Route::post('/logout', function (Request $request) {
     Auth::logout();
@@ -116,15 +125,16 @@ Route::post('/register', function (Request $request) {
         'password' => ['required', 'confirmed', Password::min(8)->mixedCase()->numbers()],
     ]);
 
-    $user = User::create([
+    $user = new User([
         'name'     => $validated['name'],
         'email'    => $validated['email'],
         'password' => Hash::make($validated['password']),
-        'is_admin' => false,
     ]);
+    $user->is_admin = false;
+    $user->save();
 
     Auth::login($user);
     $request->session()->regenerate();
 
     return redirect()->route('products.index')->with('success', 'Welcome to Alexa, ' . $user->name . '!');
-})->name('register.post');
+})->middleware('throttle:5,1')->name('register.post');

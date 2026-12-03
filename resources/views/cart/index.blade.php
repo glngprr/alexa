@@ -258,9 +258,9 @@
                                     <form action="{{ route('cart.items.update', $item) }}" method="POST" class="cart-qty-form">
                                         @csrf
                                         @method('PATCH')
-                                        <button type="submit" name="quantity" value="{{ max(1, $item->quantity - 1) }}" class="cart-qty-btn" aria-label="Decrease quantity" {{ $item->quantity <= 1 ? 'disabled' : '' }}>-</button>
+                                        <button type="submit" class="cart-qty-btn" aria-label="Decrease quantity" onclick="const inp = this.form.querySelector('.cart-qty-input'); inp.value = Math.max(1, parseInt(inp.value || 1, 10) - 1);" {{ $item->quantity <= 1 ? 'disabled' : '' }}>-</button>
                                         <input type="number" name="quantity" value="{{ $item->quantity }}" min="1" max="{{ $variant ? $variant->stock : 99 }}" class="cart-qty-input" onchange="this.form.submit()">
-                                        <button type="submit" name="quantity" value="{{ $item->quantity + 1 }}" class="cart-qty-btn" aria-label="Increase quantity" {{ ($variant && $item->quantity >= $variant->stock) ? 'disabled' : '' }}>+</button>
+                                        <button type="submit" class="cart-qty-btn" aria-label="Increase quantity" onclick="const inp = this.form.querySelector('.cart-qty-input'); inp.value = parseInt(inp.value || 1, 10) + 1;" {{ ($variant && $item->quantity >= $variant->stock) ? 'disabled' : '' }}>+</button>
                                     </form>
 
                                     <!-- Remove Form -->

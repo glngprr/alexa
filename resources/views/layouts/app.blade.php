@@ -31,7 +31,7 @@
             --color-text-main: #141414;
             --color-text-muted: #666663;
             --color-text-subtle: #999996;
-            --color-border: #E8E8E4;
+            --color-border: var(--line);
             --color-border-dark: #141414;
             --color-accent: #8E8D88;
 
@@ -344,7 +344,7 @@
             top: calc(100% + 0.75rem);
             right: 0;
             min-width: 220px;
-            background: #FFFFFF;
+            background: var(--color-surface);
             border: 1px solid var(--color-border);
             box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
             padding: 0.75rem 0;
@@ -402,7 +402,7 @@
         }
 
         .profile-dropdown-item:hover {
-            background-color: var(--color-surface);
+            background-color: var(--color-surface-subtle);
             color: #842029;
         }
 
@@ -416,16 +416,53 @@
             letter-spacing: .2em;
             text-transform: uppercase;
             border: none;
-            position: relative;
-            overflow: hidden;
-            isolation: isolate;
             cursor: pointer;
             text-decoration: none;
         }
         .btn span { position: relative; z-index: 2; display: block; transition: transform .45s cubic-bezier(.6,0,.2,1); }
-        .btn::before { content: ''; position: absolute; inset: 0; background: #2e2e2e; z-index: 1; transform: translateY(101%); transition: transform .45s cubic-bezier(.6,0,.2,1); }
-        .btn:hover::before { transform: translateY(0); }
-        .btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+
+        .btn,
+        .btn-editorial-primary,
+        .filter-tab.active {
+            position: relative;
+            overflow: hidden;
+            isolation: isolate;
+        }
+        .btn::before,
+        .btn-editorial-primary::before,
+        .filter-tab.active::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: #2e2e2e;
+            z-index: -1;
+            transform: translateY(101%);
+            transition: transform .45s cubic-bezier(.6,0,.2,1);
+        }
+        @media (hover: hover) {
+            .btn:hover:not(:disabled)::before,
+            .btn-editorial-primary:hover:not(:disabled)::before,
+            .filter-tab.active:hover:not(:disabled)::before {
+                transform: translateY(0);
+            }
+        }
+        .btn:focus-visible,
+        .btn-editorial-primary:focus-visible,
+        .filter-tab.active:focus-visible {
+            outline: 2px solid var(--ink);
+            outline-offset: 2px;
+        }
+        .btn:disabled,
+        .btn-editorial-primary:disabled,
+        .filter-tab.active:disabled {
+            opacity: .45;
+            cursor: not-allowed;
+        }
+        .btn:disabled::before,
+        .btn-editorial-primary:disabled::before,
+        .filter-tab.active:disabled::before {
+            display: none;
+        }
 
         .btn-line {
             font: 500 11px/1 'Inter', sans-serif;
@@ -474,11 +511,6 @@
             background-color: var(--color-text-main);
             color: #FFFFFF;
             border: 1px solid var(--color-text-main);
-        }
-
-        .btn-editorial-primary:hover {
-            background-color: #2e2e2e;
-            border-color: #2e2e2e;
         }
 
         .btn-editorial-outline {
@@ -572,6 +604,40 @@
             margin-top: 12px;
             font-size: 13px;
             color: #4a4741;
+        }
+
+        .footer-social {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-top: 20px;
+        }
+
+        .footer-social-link,
+        .footer-social-inert {
+            width: 40px;
+            height: 40px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--ink);
+        }
+
+        .footer-social-inert {
+            cursor: default;
+        }
+
+        .footer-social-link {
+            transition: opacity 0.4s cubic-bezier(0.6, 0, 0.2, 1);
+        }
+
+        .footer-social-link:hover {
+            opacity: 0.6;
+        }
+
+        .site-footer .footer-social-link:focus-visible {
+            outline: 2px solid var(--ink);
+            outline-offset: 2px;
         }
 
         .footer-heading {
@@ -868,6 +934,13 @@
     <!-- Footer -->
     @php
         $helpLinks = is_array($storeConfig['helpLinks'] ?? null) ? $storeConfig['helpLinks'] : [];
+        $socialConfig = is_array($storeConfig['social'] ?? null) ? $storeConfig['social'] : [];
+        $socialItems = [
+            'instagram' => ['label' => 'Instagram', 'url' => $socialConfig['instagram'] ?? null],
+            'tiktok' => ['label' => 'TikTok', 'url' => $socialConfig['tiktok'] ?? null],
+            'whatsapp' => ['label' => 'WhatsApp', 'url' => $socialConfig['whatsapp'] ?? null],
+        ];
+        $hasAnySocial = collect($socialItems)->contains(fn ($item) => !empty($item['url']));
     @endphp
     <footer class="site-footer">
         <div class="wrap">
@@ -878,6 +951,22 @@
                     <p class="footer-desc">
                         {{ $landingCopy['footer']['description'] }}
                     </p>
+                    <div class="footer-social" @if($hasAnySocial) aria-label="Social media" @else aria-hidden="true" @endif>
+                        @foreach($socialItems as $key => $item)
+                            @php
+                                $svg = match($key) {
+                                    'instagram' => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>',
+                                    'tiktok' => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"></path></svg>',
+                                    'whatsapp' => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"></path><path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"></path></svg>',
+                                };
+                            @endphp
+                            @if(!empty($item['url']))
+                                <a href="{{ $item['url'] }}" target="_blank" rel="noopener noreferrer" aria-label="{{ $item['label'] }}" class="footer-social-link">{!! $svg !!}</a>
+                            @else
+                                <span aria-hidden="true" class="footer-social-inert">{!! $svg !!}</span>
+                            @endif
+                        @endforeach
+                    </div>
                     @if(!empty($storeConfig['contactEmail']))
                         <a href="mailto:{{ $storeConfig['contactEmail'] }}" class="footer-email footer-link">{{ $storeConfig['contactEmail'] }}</a>
                     @endif
