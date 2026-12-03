@@ -7,13 +7,13 @@ Alexa is a full-featured e-commerce web application built with Laravel for selli
 ## Features
 
 - **Product Catalog** — 3 collections, 6 products, 18 variants (sizes and colors)
-- **Shopping Cart** — session-persisted cart with quantity management
-- **User Authentication** — registration, login, email verification (Laravel Breeze / Fortify)
-- **Checkout & Orders** — address management, order placement, order history
+- **Shopping Cart** — database-persisted cart per authenticated user with quantity management
+- **User Authentication** — registration and login with customer and admin roles
+- **Checkout & Orders** — shipping address entry at checkout, order placement, and order history
 - **Payments** — Midtrans Sandbox integration (credit card, bank transfer, e-wallet)
-- **Shipment Management** — admin-managed manual dispatch; waybill and courier tracking fields
-- **Admin Dashboard** — product, collection, order, and shipment management
-- **Image Assets** — product images served from `storage/app/public`
+- **Shipment Management** — Biteship integration; admin creates shipments for paid orders with courier, waybill, tracking refresh, and webhook status updates
+- **Admin Dashboard** — product, variant, order, shipment, and admin account management
+- **Image Assets** — product images served from `public/images/products`
 
 ---
 
@@ -115,12 +115,6 @@ npm ci
 npm run build
 ```
 
-### 10. Create the storage symlink
-
-```bash
-php artisan storage:link
-```
-
 Then start the development server:
 
 ```bash
@@ -141,7 +135,7 @@ The application will be available at [http://localhost:8000](http://localhost:80
 | Admin | `admin@alexa.test` | `password` | Full access to `/admin` dashboard |
 | Customer | `customer@alexa.test` | `password` | Standard shopping account |
 
-Admin panel is available at: **`/admin`**
+Admin panel is available at: **`/admin`**. Additional admin accounts can be created from **Add Admin** in the admin sidebar.
 
 ---
 
@@ -183,12 +177,26 @@ https://<your-ngrok-subdomain>.ngrok-free.app/payments/midtrans/notification
 
 ---
 
-## Shipping Status
+## Biteship (Shipping)
 
-> [!NOTE]
-> Biteship integration has been **removed**. Shipments are currently managed manually by administrators through the admin dashboard. The shipping provider fields (`courier_code`, `courier_service`, `waybill_id`) are stored in the `shipments` table for use with a future shipping API integration.
+Alexa uses [Biteship](https://biteship.com) for admin shipment creation, tracking retrieval, and automated shipment status updates.
 
-**RajaOngkir** has **not** been implemented yet. Integration points are available in `ShipmentController` and the `shipments` table schema.
+### Required environment variables
+
+```dotenv
+BITESHIP_API_KEY=biteship_test.xxxxxxxxxxxxxxxx
+BITESHIP_BASE_URL=https://api.biteship.com
+BITESHIP_ORIGIN_CONTACT_NAME="Alexa Warehouse"
+BITESHIP_ORIGIN_CONTACT_PHONE="08xxxxxxxxxx"
+BITESHIP_ORIGIN_ADDRESS="Jl. Nasional III No.3, Cilegon, Banten"
+BITESHIP_ORIGIN_POSTAL_CODE="42434"
+BITESHIP_WEBHOOK_SIGNATURE_KEY=X-Alexa-Biteship-Secret
+BITESHIP_WEBHOOK_SIGNATURE_SECRET=xxxxxxxxxxxxxxxx
+```
+
+### Webhook (Shipment Updates)
+
+Biteship sends shipment status and waybill updates to `POST /webhooks/biteship` (CSRF-exempt). Requests are rejected with `401` unless `BITESHIP_WEBHOOK_SIGNATURE_KEY` and `BITESHIP_WEBHOOK_SIGNATURE_SECRET` are configured (only `APP_ENV=local` bypasses this check).
 
 ---
 
@@ -216,9 +224,9 @@ https://<your-ngrok-subdomain>.ngrok-free.app/payments/midtrans/notification
 php artisan test
 ```
 
-Expected output: **88 tests, 519 assertions, 0 failures**.
+All tests in the suite should pass with 0 failures.
 
-The test suite covers authentication, admin authorization, product catalog, cart, checkout, payment webhook handling, shipment management, and end-to-end integration.
+The test suite covers authentication, admin authorization, product catalog, cart, checkout, Midtrans and Biteship webhook handling, shipment management, and end-to-end integration.
 
 ---
 
@@ -265,7 +273,6 @@ npm ci    # clean install from package-lock.json
 
 ```bash
 npm run build
-php artisan storage:link
 ```
 
 Then hard-refresh your browser.
@@ -274,10 +281,10 @@ Then hard-refresh your browser.
 
 Use `ngrok http 8000` and update the notification URL in the Midtrans Sandbox Dashboard. Ensure `MIDTRANS_IS_PRODUCTION=false` is set.
 
-### Storage images not loading
+### Biteship webhook returns 401
 
-```bash
-php artisan storage:link
-```
+Set `BITESHIP_WEBHOOK_SIGNATURE_KEY` and `BITESHIP_WEBHOOK_SIGNATURE_SECRET` in `.env` (webhooks are rejected without them outside `APP_ENV=local`).
 
-Confirm that `storage/app/public/products/` contains the product image files.
+### Product images not loading
+
+Confirm that `public/images/products/` contains the product image files.
