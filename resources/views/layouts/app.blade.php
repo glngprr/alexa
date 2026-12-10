@@ -9,7 +9,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png?v=2">
     <link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png?v=2">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
-    <title>@yield('title', 'Alexa — Refined Hydration')</title>
+    <title>@yield('title', 'Alexa - Refined Hydration')</title>
     <meta name="description" content="@yield('meta_description', 'Alexa creates premium, minimal insulated drinkware designed for considered daily routines.')">
 
     <script>document.documentElement.classList.add('js-ready');</script>
